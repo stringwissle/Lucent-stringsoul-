@@ -63,7 +63,7 @@ import { IS_LINUX } from "../lib/platform";
 type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
 
 const HIDDEN_LINUX_TABS = new Set<Tab>(["calendar", "accounts", "integrations", "automations", "report"]);
-const NAV: Array<{ group: TranslationKey; items: Array<{ id: Tab; label: TranslationKey; icon: LucideIcon }> }> = ([
+const NAV_BASE: Array<{ group: TranslationKey; items: Array<{ id: Tab; label: TranslationKey; icon: LucideIcon }> }> = [
   { group: "settings.group.general", items: [{ id: "general", label: "settings.tab.general", icon: Settings2 }] },
   { group: "settings.group.appearance", items: [{ id: "appearance", label: "settings.tab.appearance", icon: Palette }] },
   {
@@ -89,11 +89,12 @@ const NAV: Array<{ group: TranslationKey; items: Array<{ id: Tab; label: Transla
       { id: "report", label: "report.title", icon: Bug },
     ],
   },
-]).map((group) => ({ ...group, items: group.items.filter((item) => !IS_LINUX || !HIDDEN_LINUX_TABS.has(item.id)) })).filter((group) => group.items.length > 0);
+];
+const NAV = NAV_BASE.map((group) => ({ ...group, items: group.items.filter((item) => !IS_LINUX || !HIDDEN_LINUX_TABS.has(item.id)) })).filter((group) => group.items.length > 0);
 const TABS = NAV.flatMap((g) => g.items);
 
 /** Every setting the sidebar search can jump to (its row is found by its label, `data-setting`). */
-const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: TranslationKey }> = ([
+const SETTING_INDEX_BASE: Array<{ tab: Tab; label: TranslationKey; hint?: TranslationKey }> = [
   { tab: "general", label: "settings.position" },
   { tab: "general", label: "settings.visibility", hint: "settings.autoHideDockHint" },
   { tab: "general", label: "settings.windowOverlap", hint: "settings.windowOverlapHint" },
@@ -160,7 +161,8 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "advanced", label: "settings.restoreNow", hint: "settings.restoreNowHint" },
   { tab: "advanced", label: "settings.restoreQuit" },
   { tab: "general", label: "report.title", hint: "report.rowHint" },
-]).filter((item) => !IS_LINUX || !HIDDEN_LINUX_TABS.has(item.tab));
+];
+const SETTING_INDEX = SETTING_INDEX_BASE.filter((item) => !IS_LINUX || !HIDDEN_LINUX_TABS.has(item.tab));
 /** Current language + English, so either finds a setting. */
 const both = (t: (k: TranslationKey) => string, key: TranslationKey) => [t(key), TRANSLATIONS.en[key]];
 
