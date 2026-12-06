@@ -2,7 +2,7 @@
 //! This module never maps, moves, resizes, closes, or focuses a client window.
 use serde::Serialize;
 use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{Atom, AtomEnum, ConnectionExt, Window};
+use x11rb::protocol::xproto::{Atom, AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, Window};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -70,6 +70,49 @@ fn window_title<C: Connection>(
 
 fn decode_x11_text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).trim_end_matches('\0').to_string()
+}
+
+
+fn send_ewmh_request(window: Window, message_name: &[u8], data: [u32; 5]) -> Result<(), String> {
+    let (connection, screen_number) =
+        x11rb::connect(None).map_err(|e| format!("connect to X11 display: {e}"))?;
+    let root = connection
+        .setup()
+        .roots
+        .get(screen_number)
+        .ok_or_else(|| "X11 screen index is unavailable".to_string())?
+        .root;
+    let message = atom(&connection, message_name)?;
+    let event = ClientMessageEvent::new(32, window, message, data);
+    connection
+        .send_event(
+            false,
+            root,
+            EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+            event,
+        )
+        .map_err(|e| format!("send X11 window-manager request: {e}"))?
+        .check()
+        .map_err(|e| format!("window manager rejected X11 request: {e}"))?;
+    connection.flush().map_err(|e| format!("flush X11 request: {e}"))
+}
+
+/// Ask the window manager to activate a window. The window manager retains policy control.
+pub fn activate_window(window: u32) -> Result<(), String> {
+    send_ewmh_request(
+        window,
+        b"_NET_ACTIVE_WINDOW",
+        [2, x11rb::CURRENT_TIME, 0, 0, 0],
+    )
+}
+
+/// Ask the window manager to close a window gracefully (not force-kill its process).
+pub fn request_close_window(window: u32) -> Result<(), String> {
+    send_ewmh_request(
+        window,
+        b"_NET_CLOSE_WINDOW",
+        [x11rb::CURRENT_TIME, 2, 0, 0, 0],
+    )
 }
 
 /// List EWMH-managed top-level windows in stacking order. Unsupported/non-EWMH
