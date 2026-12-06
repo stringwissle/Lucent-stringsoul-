@@ -1,0 +1,28 @@
+name: Windows build check
+
+on:
+  push:
+    branches: [main, linux-port]
+  pull_request:
+    branches: [main, linux-port]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
+      - name: Remove developer-only Cargo cache override
+        shell: pwsh
+        run: |
+          if (Test-Path .cargo) { Remove-Item -Recurse -Force .cargo }
+      - name: Check original Windows backend
+        run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
