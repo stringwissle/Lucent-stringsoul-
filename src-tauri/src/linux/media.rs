@@ -27,7 +27,21 @@ fn run(player:Option<&str>,args:&[&str])->Result<String,String>{
 fn field(player:&str,format:&str)->String{
  run(Some(player),&["metadata","--format",format]).unwrap_or_default()
 }
-fn truth(value:&str)->bool{matches!(value.trim().to_ascii_lowercase().as_str(),"true"|"1"|"yes")}
+fn truth(value:&str)->bool{
+ value.split(|ch:char| !ch.is_ascii_alphabetic())
+  .any(|part| part.eq_ignore_ascii_case("true") || part=="1" || part.eq_ignore_ascii_case("yes"))
+}
+/// MPRIS capabilities are D-Bus properties, not entries in the metadata dictionary.
+fn player_property_bool(player:&str,property:&str)->bool{
+ let service=if player.starts_with("org.mpris.MediaPlayer2."){player.to_string()}
+  else{format!("org.mpris.MediaPlayer2.{player}")};
+ let output=Command::new("gdbus")
+  .args(["call","--session","--dest",&service,"--object-path","/org/mpris/MediaPlayer2",
+   "--method","org.freedesktop.DBus.Properties.Get","org.mpris.MediaPlayer2.Player",property])
+  .env("LC_ALL","C").output();
+ output.ok().filter(|result|result.status.success())
+  .map(|result|truth(&String::from_utf8_lossy(&result.stdout))).unwrap_or(false)
+}
 fn status_value(value:&str)->&'static str{match value.trim(){"Playing"=>"Playing","Paused"=>"Paused","Stopped"=>"Stopped",_=>"Unknown"}}
 fn active_player()->Result<String,String>{
  let players=run(None,&["-l"])?;
@@ -47,9 +61,9 @@ pub fn state()->MediaState{
  let position_seconds=run(Some(player),&["position"]).ok().and_then(|s|s.parse::<f64>().ok()).unwrap_or(0.0);
  let duration_ms=duration_us/1000;
  let position_ms=(position_seconds.max(0.0)*1000.0).round() as u64;
- let can_next=truth(&field(player,"{{canGoNext}}"));
- let can_previous=truth(&field(player,"{{canGoPrevious}}"));
- let can_seek=truth(&field(player,"{{canSeek}}"));
+ let can_next=player_property_bool(player,"CanGoNext");
+ let can_previous=player_property_bool(player,"CanGoPrevious");
+ let can_seek=player_property_bool(player,"CanSeek");
  MediaState{available:true,title,artist,album,status:status_value(&status).into(),source_app:player.to_string(),
  is_liner:player.to_ascii_lowercase().contains("liner"),thumbnail:if art.starts_with("https://")||art.starts_with("http://"){Some(art)}else{None},
  can_next,can_previous,duration_ms,position_ms,position_at:chrono::Utc::now().timestamp_millis(),can_seek}
@@ -65,4 +79,4 @@ pub fn seek(position_ms:i64)->Result<(),String>{
  run(Some(&player),&["position",&format!("{:.3}",position_ms.max(0) as f64/1000.0)]).map(|_|())
 }
 #[cfg(test)]mod tests{use super::*;#[test]fn maps_mpris_status(){assert_eq!(status_value("Playing"),"Playing");assert_eq!(status_value("Paused"),"Paused");assert_eq!(status_value("bogus"),"Unknown");}
-#[test]fn parses_boolean_capabilities(){assert!(truth("true"));assert!(!truth("false"));}}
+#[test]fn parses_boolean_capabilities(){assert!(truth("true"));assert!(truth("(true,)"));assert!(!truth("false"));assert!(!truth("(false,)"));}}
