@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn command_line_uses_readable_arguments() {
-        let args = b"/usr/bin/editor\\0notes.txt\\0";
+        let args = b"/usr/bin/editor\0notes.txt\0";
         let command = String::from_utf8_lossy(args)
             .split('\0')
             .filter(|part| !part.is_empty())
