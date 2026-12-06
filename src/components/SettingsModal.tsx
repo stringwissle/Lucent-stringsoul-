@@ -160,7 +160,7 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "advanced", label: "settings.restoreNow", hint: "settings.restoreNowHint" },
   { tab: "advanced", label: "settings.restoreQuit" },
   { tab: "general", label: "report.title", hint: "report.rowHint" },
-];
+]).filter((item) => !IS_LINUX || !HIDDEN_LINUX_TABS.has(item.tab));
 /** Current language + English, so either finds a setting. */
 const both = (t: (k: TranslationKey) => string, key: TranslationKey) => [t(key), TRANSLATIONS.en[key]];
 
