@@ -16,7 +16,7 @@ cat > "$tmp/bin/gsettings" <<'MOCK'
 set -euo pipefail
 case "$1" in
   get) cat "$GSETTINGS_MOCK_STORE" ;;
-  set) printf '%s\n' "$3" > "$GSETTINGS_MOCK_STORE" ;;
+  set) printf '%s\n' "$4" > "$GSETTINGS_MOCK_STORE" ;;
   *) echo "unexpected gsettings command: $1" >&2; exit 2 ;;
 esac
 MOCK
