@@ -12,11 +12,8 @@
 #[cfg(target_os = "windows")] mod windows_app;
 
 #[cfg(target_os = "linux")]
-mod storage {
-    #[path = "storage/db.rs"] pub mod db;
-    #[path = "storage/media.rs"] pub mod media;
-    #[path = "storage/settings.rs"] pub mod settings;
-}
+#[path = "storage_linux.rs"]
+mod storage;
 #[cfg(target_os = "linux")] mod linux;
 
 #[cfg(target_os = "windows")]
