@@ -20,3 +20,6 @@ Lucent StringSoul is an optional, reversible user-session panel experience. It i
 - \`scripts/uninstall-linux.sh\` restores the journal and removes user-scoped Lucent integration. It preserves app data by default; \`--purge\` is explicit.
 
 The journal is deliberately not a full dump of Cinnamon settings. This prevents uninstall from reverting unrelated preferences changed by the user while Lucent is installed. Actual panel takeover is not implemented yet, and this branch has not changed any Cinnamon settings.
+- `scripts/test-panel-recovery.sh` runs an isolated mock-GSettings regression test; Linux CI executes it without touching the runner's desktop settings.
+
+The repository uninstaller removes user-scoped Lucent integration and optionally purges Lucent user data; it does not remove the system package installed by a Debian package manager. Remove the Lucent package through the guest's package manager as a separate explicit uninstall step, then run `scripts/uninstall-linux.sh` to restore user integration. The exact Debian package name must be taken from the built artifact/package metadata rather than guessed.
