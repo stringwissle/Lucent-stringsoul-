@@ -116,3 +116,14 @@ pub fn save_layout(
 pub fn user_display_name() -> String {
     super::user_display_name()
 }
+
+
+#[tauri::command]
+pub fn search_installed_apps(query: String) -> Vec<super::apps::AppHit> {
+    super::apps::search_installed_apps(&query)
+}
+
+#[tauri::command]
+pub fn launch_app(path: String) -> Result<(), String> {
+    super::apps::launch_app(&path)
+}

@@ -1,4 +1,5 @@
 //! Linux desktop/session helpers. Uses XDG conventions rather than emulating Windows APIs.
+pub mod apps;
 pub mod commands;
 pub mod processes;
 pub mod windows;
