@@ -248,7 +248,7 @@ fn x11_workarea()->Option<(i32,i32,u32,u32)>{
  use x11rb::{connection::Connection,protocol::xproto::ConnectionExt};
  let (connection,screen_index)=x11rb::connect(None).ok()?;
  let root=connection.setup().roots.get(screen_index)?.root;
- let cardinal=x11rb::protocol::xproto::AtomEnum::CARDINAL.into();
+ let cardinal:u32=x11rb::protocol::xproto::AtomEnum::CARDINAL.into();
  let current_atom=connection.intern_atom(false,b"_NET_CURRENT_DESKTOP").ok()?.reply().ok()?.atom;
  let current=connection.get_property(false,root,current_atom,cardinal,0,1).ok()?.reply().ok()?.value32()?.next().unwrap_or(0);
  let workarea_atom=connection.intern_atom(false,b"_NET_WORKAREA").ok()?.reply().ok()?.atom;
