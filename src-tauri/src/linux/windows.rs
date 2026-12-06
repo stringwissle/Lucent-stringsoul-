@@ -1,5 +1,5 @@
-//! Read-only EWMH window discovery for X11 desktops (including Cinnamon on X11).
-//! This module never maps, moves, resizes, closes, or focuses a client window.
+//! EWMH window discovery and window-manager requests for X11 desktops (including Cinnamon on X11).
+//! All window state changes are requested through the window manager; Lucent does not kill client processes.
 use serde::Serialize;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{Atom, AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, Window};
@@ -111,10 +111,18 @@ pub fn app_window_command(window: u32, action: &str) -> Result<(), String> {
         x11rb::connect(None).map_err(|e| format!("connect to X11 display: {e}"))?;
     match action {
         "minimize" => {
-            connection.iconify_window(window, screen_number as u32)
-                .map_err(|e| format!("request X11 window minimization: {e}"))?
-                .check()
-                .map_err(|e| format!("window manager rejected minimization: {e}"))?;
+            // ICCCM WM_CHANGE_STATE with IconicState (3) is the portable
+            // request understood by X11 window managers such as Muffin.
+            let root = connection.setup().roots.get(screen_number)
+                .ok_or_else(|| "X11 screen index is unavailable".to_string())?.root;
+            let message = atom(&connection, b"WM_CHANGE_STATE")?;
+            let event = ClientMessageEvent::new(32, window, message, [3, 0, 0, 0, 0]);
+            connection.send_event(
+                false, root,
+                EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+                event,
+            ).map_err(|e| format!("send X11 minimize request: {e}"))?
+                .check().map_err(|e| format!("window manager rejected minimize request: {e}"))?;
             connection.flush().map_err(|e| format!("flush X11 request: {e}"))
         }
         "maximize" => {
