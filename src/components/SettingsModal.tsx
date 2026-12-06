@@ -62,7 +62,8 @@ import { IS_LINUX } from "../lib/platform";
 
 type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
 
-const NAV: Array<{ group: TranslationKey; items: Array<{ id: Tab; label: TranslationKey; icon: LucideIcon }> }> = [
+const HIDDEN_LINUX_TABS = new Set<Tab>(["calendar", "accounts", "integrations", "automations", "report"]);
+const NAV: Array<{ group: TranslationKey; items: Array<{ id: Tab; label: TranslationKey; icon: LucideIcon }> }> = ([
   { group: "settings.group.general", items: [{ id: "general", label: "settings.tab.general", icon: Settings2 }] },
   { group: "settings.group.appearance", items: [{ id: "appearance", label: "settings.tab.appearance", icon: Palette }] },
   {
@@ -88,11 +89,11 @@ const NAV: Array<{ group: TranslationKey; items: Array<{ id: Tab; label: Transla
       { id: "report", label: "report.title", icon: Bug },
     ],
   },
-];
+]).map((group) => ({ ...group, items: group.items.filter((item) => !IS_LINUX || !HIDDEN_LINUX_TABS.has(item.id)) })).filter((group) => group.items.length > 0);
 const TABS = NAV.flatMap((g) => g.items);
 
 /** Every setting the sidebar search can jump to (its row is found by its label, `data-setting`). */
-const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: TranslationKey }> = [
+const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: TranslationKey }> = ([
   { tab: "general", label: "settings.position" },
   { tab: "general", label: "settings.visibility", hint: "settings.autoHideDockHint" },
   { tab: "general", label: "settings.windowOverlap", hint: "settings.windowOverlapHint" },
@@ -1751,6 +1752,10 @@ function AdvancedTab({ s }: { s: Settings }) {
   const { t } = useI18n();
   const [glass, setGlass] = useState("");
   useEffect(() => {
+    if (IS_LINUX) {
+      setGlass("Live desktop capture is not enabled; using the Linux compositor fallback.");
+      return;
+    }
     const load = () => void ipc.getGlassStatus().then(setGlass);
     load();
     const t = window.setInterval(load, 2000);
@@ -1787,11 +1792,11 @@ function AdvancedTab({ s }: { s: Settings }) {
       </Section>
       <CustomCss value={s.customCss ?? ""} />
       <Section title={t("settings.safety")}>
-        <Row label={t("settings.restoreNow")} hint={t("settings.restoreNowHint")}>
+        {!IS_LINUX && <Row label={t("settings.restoreNow")} hint={t("settings.restoreNowHint")}>
           <button className="lgs-btn lb-focus flex items-center gap-1 rounded-lg border-none px-2.5 py-1 text-[12px]" onClick={() => void ipc.setTaskbarMode("native")}>
             <Monitor size={12} /> {t("common.restore")}
           </button>
-        </Row>
+        </Row>}
         <Row label={t("settings.restoreQuit")}>
           <button className="lgs-danger lb-focus flex items-center gap-1 rounded-lg border-none px-2.5 py-1 text-[12px] font-semibold" onClick={() => void ipc.restoreTaskbarAndQuit()}>
             <Power size={12} /> {t("common.quit")}
@@ -1968,7 +1973,7 @@ export function SettingsModal() {
           <div data-tauri-drag-region className="flex items-center gap-2 px-1 pt-0.5">
             <img src={appIconUrl(settings?.theme)} alt="" width={26} height={26} className="rounded-[7px]" draggable={false} />
             <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Lucent</span>
-            <button
+            {!IS_LINUX && (            <button
               type="button"
               onClick={checkUpdate}
               disabled={updateCheck?.checking}
@@ -1979,7 +1984,7 @@ export function SettingsModal() {
               style={{ color: "inherit" }}
             >
               <RefreshCw size={11} strokeWidth={2.4} className={updateCheck?.checking ? "motion-safe:animate-spin" : ""} />
-            </button>
+            </button>)}
             {(version || updateCheck) && (
               <span
                 aria-live="polite"
