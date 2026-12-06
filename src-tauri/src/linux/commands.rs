@@ -197,6 +197,20 @@ pub fn media_open_source() -> Result<String,String> {
 }
 
 
+fn x11_workarea()->Option<(i32,i32,u32,u32)>{
+ use x11rb::{connection::Connection,protocol::xproto::ConnectionExt};
+ let (connection,screen_index)=x11rb::connect(None).ok()?;
+ let root=connection.setup().roots.get(screen_index)?.root;
+ let cardinal=x11rb::protocol::xproto::AtomEnum::CARDINAL;
+ let current_atom=connection.intern_atom(false,b"_NET_CURRENT_DESKTOP").ok()?.reply().ok()?.atom;
+ let current=connection.get_property(false,root,current_atom,cardinal,0,1).ok()?.reply().ok()?.value32()?.next().unwrap_or(0);
+ let workarea_atom=connection.intern_atom(false,b"_NET_WORKAREA").ok()?.reply().ok()?.atom;
+ let reply=connection.get_property(false,root,workarea_atom,cardinal,current.saturating_mul(4),4).ok()?.reply().ok()?;
+ let values=reply.value32()?.take(4).collect::<Vec<_>>();
+ if values.len()!=4{return None;}
+ Some((values[0] as i32,values[1] as i32,values[2],values[3]))
+}
+
 fn position_dock_window(window:&tauri::WebviewWindow,settings:&crate::storage::settings::Settings)->Result<(),String>{
  let monitor=window.current_monitor().map_err(|e|format!("read current monitor: {e}"))?
   .or(window.primary_monitor().map_err(|e|format!("read primary monitor: {e}"))?);
@@ -204,17 +218,33 @@ fn position_dock_window(window:&tauri::WebviewWindow,settings:&crate::storage::s
   let scale=monitor.scale_factor().max(0.5);
   let screen=*monitor.size();
   let origin=*monitor.position();
+  // Respect the EWMH work area reserved by Cinnamon and other desktop panels.
+  let (wx,wy,ww,wh)=x11_workarea().unwrap_or((origin.x,origin.y,screen.width,screen.height));
+  let left=wx.max(origin.x);
+  let top=wy.max(origin.y);
+  let right=(wx.saturating_add(ww as i32)).min(origin.x.saturating_add(screen.width as i32));
+  let bottom=(wy.saturating_add(wh as i32)).min(origin.y.saturating_add(screen.height as i32));
+  let work_width=right.saturating_sub(left).max(1) as u32;
+  let work_height=bottom.saturating_sub(top).max(1) as u32;
   let full_width=settings.full_width && matches!(settings.position.as_str(),"top"|"bottom");
-  let desired_width:f64=if full_width{screen.width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
+  let desired_width:f64=if full_width{work_width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
   let desired_height:f64=if matches!(settings.position.as_str(),"left"|"right"){1200.0}else{540.0};
-  let logical_width=desired_width.min(screen.width as f64/scale);
-  let logical_height=desired_height.min(screen.height as f64/scale);
+  let logical_width=desired_width.min(work_width as f64/scale);
+  let logical_height=desired_height.min(work_height as f64/scale);
   let width=(logical_width*scale).round().max(1.0) as u32;
   let height=(logical_height*scale).round().max(1.0) as u32;
   window.set_size(tauri::LogicalSize::new(logical_width,logical_height)).map_err(|e|e.to_string())?;
   let offset=if full_width{0}else{(settings.dock_offset.max(0.0)*scale).round() as i32};
-  let x=match settings.position.as_str(){"left"=>origin.x+offset,"right"=>origin.x+screen.width as i32-width as i32-offset,_=>origin.x+(screen.width as i32-width as i32)/2};
-  let y=match settings.position.as_str(){"top"=>origin.y+offset,"bottom"=>origin.y+screen.height as i32-height as i32-offset,_=>origin.y+(screen.height as i32-height as i32)/2};
+  let x=match settings.position.as_str(){
+   "left"=>left+offset,
+   "right"=>left+work_width as i32-width as i32-offset,
+   _=>left+(work_width as i32-width as i32)/2,
+  };
+  let y=match settings.position.as_str(){
+   "top"=>top+offset,
+   "bottom"=>top+work_height as i32-height as i32-offset,
+   _=>top+(work_height as i32-height as i32)/2,
+  };
   window.set_position(tauri::PhysicalPosition::new(x,y)).map_err(|e|e.to_string())?;
  }
  Ok(())
