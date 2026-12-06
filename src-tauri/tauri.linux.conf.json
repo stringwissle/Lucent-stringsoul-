@@ -8,6 +8,6 @@
     "category": "Utility",
     "shortDescription": "A customizable desktop dock and widget panel",
     "longDescription": "Lucent StringSoul is a customizable desktop dock and widget panel for Linux.",
-    "linux": { "deb": { "depends": ["playerctl", "pipewire-bin", "pulseaudio-utils"] } }
+    "linux": { "deb": { "depends": ["playerctl", "pipewire-bin", "pulseaudio-utils", "libglib2.0-bin"] } }
   }
 }
