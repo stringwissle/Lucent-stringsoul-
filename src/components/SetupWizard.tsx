@@ -12,9 +12,10 @@ import { APP_ICON_THEMES, appIconUrl, SIZES, SIZE_ORDER, THEMES } from "../engin
 import { I18nProvider, LANGUAGES, useI18n, type TranslationKey } from "../i18n";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { ipc } from "../lib/ipc";
+import { IS_LINUX } from "../lib/platform";
 import type { Language, Settings, WindowAnimationStyle } from "../types/lucent";
 
-const STEPS = 4;
+const STEPS = IS_LINUX ? 3 : 4;
 const LANGUAGE_ORDER: Language[] = ["en", "fr", "es", "pt", "de", "nl", "it", "ru", "tr", "ar", "fa", "ja", "ko", "zh"];
 const MOTIONS: Exclude<WindowAnimationStyle, "none">[] = ["genie", "pop", "glide", "windows"];
 const HEADS: Array<[TranslationKey, TranslationKey]> = [
@@ -206,7 +207,7 @@ function DockSlide({ s }: { s: Settings }) {
           </button>
         ))}
       </div>
-      <div className="lgw-choice mt-5 flex items-center gap-4 rounded-[20px] px-4 py-3.5">
+      {!IS_LINUX && <div className="lgw-choice mt-5 flex items-center gap-4 rounded-[20px] px-4 py-3.5">
         <div className="min-w-0 flex-1">
           <div className="text-[13.5px] font-semibold">{t("setup.fullscreen.label")}</div>
           <div className="mt-0.5 text-[11.5px] lb-muted">{t("setup.fullscreen.hint")}</div>
@@ -224,7 +225,8 @@ function DockSlide({ s }: { s: Settings }) {
         <div className="min-w-0 flex-1">
           <div className="text-[13.5px] font-semibold">{t("settings.winKeyMenu")}</div>
           <div className="mt-0.5 text-[11.5px] lb-muted">{t("settings.winKeyMenuHint")}</div>
-        </div>
+        </div>}
+
         <LiquidGlassToggle
           size={34}
           label={t("settings.winKeyMenu")}
