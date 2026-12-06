@@ -128,6 +128,7 @@ export function startHub(options: { calendarTicks?: boolean } = {}): () => void 
   const cleanups: Array<() => void> = [];
 
   void ipc.getSettings().then((settings) => setHub({ settings, position: settings.position }));
+  void ipc.getDockLayout().then((dockLayout) => setHub({ dockLayout, position: dockLayout.position })).catch(() => undefined);
   void ipc.getProviders().then((list) => list.forEach(acceptProvider));
   void ipc.mediaState().then((media) => {
     setHub({ media });

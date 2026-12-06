@@ -56,7 +56,7 @@ pub fn run() {
             linux::commands::get_audio_sessions, linux::commands::set_app_volume, linux::commands::set_app_mute,
             linux::commands::media_state, linux::commands::media_command, linux::commands::media_pause,
             linux::commands::media_seek, linux::commands::media_open_source,
-            linux::commands::set_dock_position, linux::commands::snap_dock_to_cursor,
+            linux::commands::set_dock_position, linux::commands::snap_dock_to_cursor, linux::commands::get_dock_layout,
             linux::commands::notify_native, linux::commands::push_toast, linux::commands::restore_taskbar_and_quit,
             linux::commands::overlay_ready, linux::commands::open_window, linux::commands::close_window,
         ])

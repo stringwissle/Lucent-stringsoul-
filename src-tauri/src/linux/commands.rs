@@ -2,6 +2,7 @@
 //! These commands are registered by the Linux application entry point once the shared
 //! command surface is split from the Windows lifecycle.
 use super::{processes, windows};
+use serde::Serialize;
 
 #[tauri::command]
 pub fn linux_host_snapshot() -> Result<super::HostSnapshot, String> {
@@ -55,7 +56,11 @@ pub fn update_settings(app:tauri::AppHandle,state: tauri::State<'_, crate::AppSt
     if launch_changed { super::set_launch_at_login(settings.launch_at_login)?; }
     *state.settings.write() = settings.clone();
     if geometry_changed {
-        if let Some(window)=app.get_webview_window("dock"){ position_dock_window(&window,&settings)?; }
+        if let Some(window)=app.get_webview_window("dock"){
+            position_dock_window(&window,&settings)?;
+            use tauri::Emitter;
+            app.emit("dock:layout", dock_layout(&window,&settings)?).map_err(|e|e.to_string())?;
+        }
     }
     Ok(settings)
 }
@@ -253,6 +258,43 @@ fn x11_workarea()->Option<(i32,i32,u32,u32)>{
  Some((values[0] as i32,values[1] as i32,values[2],values[3]))
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinuxDockLayout {
+    pub position: String,
+    pub dock_height: f64,
+    pub popover_space: f64,
+    pub edge_margin: f64,
+    pub scale_factor: f64,
+    pub monitor_name: Option<String>,
+}
+
+fn dock_layout(
+    window: &tauri::WebviewWindow,
+    settings: &crate::storage::settings::Settings,
+) -> Result<LinuxDockLayout, String> {
+    let monitor = window.current_monitor()
+        .map_err(|e| format!("read dock monitor: {e}"))?
+        .or(window.primary_monitor().map_err(|e| format!("read primary monitor: {e}"))?);
+    let scale_factor = monitor.as_ref().map(|m| m.scale_factor()).unwrap_or(1.0).max(0.5);
+    Ok(LinuxDockLayout {
+        position: settings.position.clone(),
+        dock_height: settings.dock_height(),
+        popover_space: 240.0,
+        edge_margin: settings.edge_offset(),
+        scale_factor,
+        monitor_name: None,
+    })
+}
+
+#[tauri::command]
+pub fn get_dock_layout(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, crate::AppState>,
+) -> Result<LinuxDockLayout, String> {
+    dock_layout(&window, &state.settings.read())
+}
+
 fn position_dock_window(window:&tauri::WebviewWindow,settings:&crate::storage::settings::Settings)->Result<(),String>{
  let monitor=window.current_monitor().map_err(|e|format!("read current monitor: {e}"))?
   .or(window.primary_monitor().map_err(|e|format!("read primary monitor: {e}"))?);
@@ -294,9 +336,11 @@ fn position_dock_window(window:&tauri::WebviewWindow,settings:&crate::storage::s
 
 /// Reveal and position the dock after its webview has initialized.
 #[tauri::command]
-pub fn overlay_ready(window:tauri::WebviewWindow,state:tauri::State<'_,crate::AppState>)->Result<(),String>{
+pub fn overlay_ready(app:tauri::AppHandle,window:tauri::WebviewWindow,state:tauri::State<'_,crate::AppState>)->Result<(),String>{
+ use tauri::Emitter;
  let settings=state.settings.read().clone();
  position_dock_window(&window,&settings)?;
+ app.emit("dock:layout",dock_layout(&window,&settings)?).map_err(|e|e.to_string())?;
  window.show().map_err(|e|format!("show Lucent dock: {e}"))
 }
 
@@ -309,7 +353,10 @@ pub fn set_dock_position(app:tauri::AppHandle,state:tauri::State<'_,crate::AppSt
  settings.position=position.clone();
  settings.save(&state.db).map_err(|e|e.to_string())?;
  *state.settings.write()=settings.clone();
- if let Some(window)=app.get_webview_window("dock"){position_dock_window(&window,&settings)?;}
+ if let Some(window)=app.get_webview_window("dock"){
+  position_dock_window(&window,&settings)?;
+  app.emit("dock:layout",dock_layout(&window,&settings)?).map_err(|e|e.to_string())?;
+ }
  app.emit("dock:position-changed",position).map_err(|e|e.to_string())?;
  app.emit("settings:changed",settings).map_err(|e|e.to_string())
 }
