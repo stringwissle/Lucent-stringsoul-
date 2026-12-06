@@ -1,11 +1,12 @@
-import { Monitor, X } from "lucide-react";
+import { Monitor, Pin, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { errorMessage, ipc, type LinuxWindowInfo } from "../lib/ipc";
-import type { WidgetProps } from "../types/lucent";
+import type { AppHit, WidgetProps } from "../types/lucent";
 
-/** Linux-native running-window strip using X11/EWMH window-manager requests. */
+/** Linux-native pinned launcher and running-window strip using XDG/GIO and X11/EWMH. */
 export function LinuxRunningApps(_props: WidgetProps) {
   const [windows, setWindows] = useState<LinuxWindowInfo[]>([]);
+  const [pinned, setPinned] = useState<AppHit[]>([]);
   const [error, setError] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     try {
@@ -19,15 +20,33 @@ export function LinuxRunningApps(_props: WidgetProps) {
 
   useEffect(() => {
     void refresh();
+    void ipc.linuxPinnedApps().then(setPinned).catch((reason) => setError(errorMessage(reason)));
     const timer = window.setInterval(() => void refresh(), 2500);
     return () => window.clearInterval(timer);
   }, [refresh]);
 
+  const unpin = (app: AppHit) => {
+    void ipc.linuxSetAppPinned(app.path, false)
+      .then(setPinned)
+      .catch((reason) => setError(errorMessage(reason)));
+  };
+
   return (
-    <div className="flex max-w-[min(70vw,560px)] items-center gap-1.5 overflow-x-auto px-1 py-1" data-no-drag>
-      {windows.length === 0 && !error && (
+    <div className="flex max-w-[min(70vw,760px)] items-center gap-1.5 overflow-x-auto px-1 py-1" data-no-drag>
+      {pinned.map((app) => (
+        <button key={app.path} type="button"
+          className="flex max-w-[150px] shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-xs hover:bg-white/15"
+          title={app.name} aria-label={`Launch ${app.name}`}
+          style={{ background: "rgb(128 128 128 / 0.12)" }}
+          onContextMenu={(event) => { event.preventDefault(); unpin(app); }}
+          onClick={() => void ipc.launchApp(app.path).catch((reason) => setError(errorMessage(reason)))}>
+          <Pin size={13} className="shrink-0 opacity-60" />
+          <span className="truncate">{app.name}</span>
+        </button>
+      ))}
+      {windows.length === 0 && pinned.length === 0 && !error && (
         <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs opacity-60">
-          <Monitor size={15} /> No other application windows
+          <Monitor size={15} /> No pinned or running applications
         </div>
       )}
       {windows.map((item) => (

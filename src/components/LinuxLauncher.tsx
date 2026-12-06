@@ -1,4 +1,4 @@
-import { Grid2X2, Search, X } from "lucide-react";
+import { Grid2X2, Pin, PinOff, Search, X } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { errorMessage, ipc } from "../lib/ipc";
 import type { AppHit, DockPosition } from "../types/lucent";
@@ -10,6 +10,7 @@ export function LinuxLauncherButton({ position }: { position: DockPosition }) {
   const [apps,setApps]=useState<AppHit[]>([]);
   const [error,setError]=useState<string|null>(null);
   const [loading,setLoading]=useState(false);
+  const [pinned,setPinned]=useState<string[]>([]);
 
   useEffect(()=>{
     if(!open)return;
@@ -22,6 +23,18 @@ export function LinuxLauncherButton({ position }: { position: DockPosition }) {
     }).catch(e=>alive&&setError(errorMessage(e))).finally(()=>alive&&setLoading(false));
     return()=>{alive=false;};
   },[open,query]);
+
+  useEffect(()=>{
+    if(!open)return;
+    let alive=true;
+    ipc.linuxPinnedApps().then(items=>alive&&setPinned(items.map(item=>item.path))).catch(()=>undefined);
+    return()=>{alive=false;};
+  },[open]);
+
+  const togglePin=(app:AppHit)=>{
+    const next=!pinned.includes(app.path);
+    void ipc.linuxSetAppPinned(app.path,next).then(items=>setPinned(items.map(item=>item.path))).catch(e=>setError(errorMessage(e)));
+  };
 
   const popupPosition:CSSProperties=position==="bottom"
     ?{bottom:"calc(100% + 12px)",left:0}

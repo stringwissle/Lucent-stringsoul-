@@ -136,6 +136,48 @@ pub fn launch_app(path: String) -> Result<(), String> {
 }
 
 
+
+/// Return user-pinned XDG applications, ignoring entries that are no longer installed.
+fn pinned_app_paths(state: &crate::AppState) -> Vec<String> {
+    state.db.kv_get("linux_pinned_apps")
+        .and_then(|json| serde_json::from_str::<Vec<String>>(&json).ok())
+        .unwrap_or_default()
+}
+
+fn pinned_app_entries(state: &crate::AppState) -> Vec<super::apps::AppHit> {
+    let paths = pinned_app_paths(state);
+    super::apps::search_installed_apps("")
+        .into_iter()
+        .filter(|app| paths.iter().any(|path| path == &app.path))
+        .collect()
+}
+
+#[tauri::command]
+pub fn linux_pinned_apps(state: tauri::State<'_, crate::AppState>) -> Vec<super::apps::AppHit> {
+    pinned_app_entries(&state)
+}
+
+#[tauri::command]
+pub fn linux_set_app_pinned(
+    state: tauri::State<'_, crate::AppState>,
+    path: String,
+    pinned: bool,
+) -> Result<Vec<super::apps::AppHit>, String> {
+    let installed = super::apps::search_installed_apps("");
+    if pinned && !installed.iter().any(|app| app.path == path) {
+        return Err("only an installed XDG application can be pinned".into());
+    }
+    let mut paths = pinned_app_paths(&state);
+    if pinned {
+        if !paths.iter().any(|existing| existing == &path) { paths.push(path); }
+    } else {
+        paths.retain(|existing| existing != &path);
+    }
+    let json = serde_json::to_string(&paths).map_err(|e| e.to_string())?;
+    state.db.kv_set("linux_pinned_apps", &json).map_err(|e| e.to_string())?;
+    Ok(pinned_app_entries(&state))
+}
+
 /// Frontend-compatible window activation. Linux uses the window manager's EWMH
 /// activation request; Windows-only Genie animation metadata has no Linux analogue.
 #[tauri::command]

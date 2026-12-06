@@ -132,6 +132,8 @@ export const ipc = {
   shelfDrag: (path: string) => invoke<void>("shelf_drag", { path }),
   openTarget: (target: string) => invoke<void>("open_target", { target }),
   searchInstalledApps: (query: string) => invoke<AppHit[]>("search_installed_apps", { query }),
+  linuxPinnedApps: () => invoke<AppHit[]>("linux_pinned_apps"),
+  linuxSetAppPinned: (path: string, pinned: boolean) => invoke<AppHit[]>("linux_set_app_pinned", { path, pinned }),
 
   audioState: () => invoke<AudioState>("audio_state"),
   audioSetVolume: (volume: number) => invoke<AudioState>("audio_set_volume", { volume: Math.round(Math.min(100, Math.max(0, volume))) }),
