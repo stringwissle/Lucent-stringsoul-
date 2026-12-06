@@ -205,8 +205,8 @@ fn position_dock_window(window:&tauri::WebviewWindow,settings:&crate::storage::s
   let screen=*monitor.size();
   let origin=*monitor.position();
   let full_width=settings.full_width && matches!(settings.position.as_str(),"top"|"bottom");
-  let desired_width=if full_width{screen.width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
-  let desired_height=if matches!(settings.position.as_str(),"left"|"right"){1200.0}else{540.0};
+  let desired_width:f64=if full_width{screen.width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
+  let desired_height:f64=if matches!(settings.position.as_str(),"left"|"right"){1200.0}else{540.0};
   let logical_width=desired_width.min(screen.width as f64/scale);
   let logical_height=desired_height.min(screen.height as f64/scale);
   let width=(logical_width*scale).round().max(1.0) as u32;
