@@ -58,6 +58,7 @@ import { APP_VOLUME_STEPS, moveId, orderApps } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
 import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
+import { IS_LINUX } from "../lib/platform";
 
 type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
 
@@ -473,6 +474,7 @@ function GeneralTab({ s }: { s: Settings }) {
             />
           </Row>
         )}
+        {!IS_LINUX && (
         <Row label={t("settings.visibility")} hint={t("settings.autoHideDockHint")}>
           <Segmented
             value={s.autoHideDock ? "auto" : "always"}
@@ -484,6 +486,8 @@ function GeneralTab({ s }: { s: Settings }) {
             onChange={(v) => update((x) => ({ ...x, autoHideDock: v === "auto", windowOverlap: v === "auto" ? "float" : x.windowOverlap }))}
           />
         </Row>
+        )}
+        {!IS_LINUX && (
         <Row label={t("settings.windowOverlap")} hint={t("settings.windowOverlapHint")}>
           <Segmented
             value={s.windowOverlap === "reserve" && !s.autoHideDock ? "reserve" : "float"}
@@ -494,34 +498,43 @@ function GeneralTab({ s }: { s: Settings }) {
             onChange={(v) => update((x) => ({ ...x, windowOverlap: v, autoHideDock: v === "reserve" ? false : x.autoHideDock }))}
           />
         </Row>
+        )}
         {!(s.fullWidth && (s.position === "bottom" || s.position === "top")) && <DockOffset value={s.dockOffset ?? 10} />}
+        {!IS_LINUX && (
         <Row label={t("settings.allMonitors")} hint={t("settings.allMonitorsHint")}>
           <Toggle label={t("settings.allMonitors")} checked={s.dockAllMonitors ?? true} onChange={(v) => update((x) => ({ ...x, dockAllMonitors: v }))} />
         </Row>
-        {!(s.dockAllMonitors ?? true) && <ScreenPicker s={s} />}
-        {(s.dockAllMonitors ?? true) && (
+        )}
+        {!IS_LINUX && !(s.dockAllMonitors ?? true) && <ScreenPicker s={s} />}
+        {!IS_LINUX && (s.dockAllMonitors ?? true) && (
           <Row label={t("settings.glassAllMonitors")} hint={t("settings.glassAllMonitorsHint")}>
             <Toggle label={t("settings.glassAllMonitors")} checked={s.glassAllMonitors ?? false} onChange={(v) => update((x) => ({ ...x, glassAllMonitors: v }))} />
           </Row>
         )}
+        {!IS_LINUX && (
         <Row label={t("settings.desktopOnly")} hint={t("settings.desktopOnlyHint")}>
           <Toggle label={t("settings.desktopOnly")} checked={s.desktopOnly ?? false} onChange={(v) => update((x) => ({ ...x, desktopOnly: v }))} />
         </Row>
+        )}
+        {!IS_LINUX && (
         <Row label={t("settings.hideFullscreen")} hint={t("settings.hideFullscreenHint")}>
           <Toggle label={t("settings.hideFullscreen")} checked={s.hideOnFullscreen} onChange={(v) => update((x) => ({ ...x, hideOnFullscreen: v }))} />
         </Row>
-        {s.hideOnFullscreen && (
+        )}
+        {!IS_LINUX && s.hideOnFullscreen && (
           <Row label={t("settings.fullscreenDwell")} hint={t("settings.fullscreenDwellHint")}>
             <Toggle label={t("settings.fullscreenDwell")} checked={s.fullscreenDwellReveal} onChange={(v) => update((x) => ({ ...x, fullscreenDwellReveal: v }))} />
           </Row>
         )}
+        {!IS_LINUX && (
         <Row label={t("settings.macosWindowAnimation")} hint={t("settings.macosWindowAnimationHint")}>
           <Toggle label={t("settings.macosWindowAnimation")} checked={s.macosWindowAnimation} onChange={(v) => update((x) => ({ ...x, macosWindowAnimation: v }))} />
         </Row>
-        <div className="pb-2.5">
+        )}
+        {!IS_LINUX && <div className="pb-2.5">
           <MotionPresets s={s} withNone />
-        </div>
-        {s.macosWindowAnimation && s.windowAnimationStyle !== "none" && (
+        </div>}
+        {!IS_LINUX && s.macosWindowAnimation && s.windowAnimationStyle !== "none" && (
           <Row label={t("settings.animSpeed")} hint={t("settings.animSpeedHint")}>
             <div className="flex items-center gap-2">
               <Segmented
@@ -541,14 +554,19 @@ function GeneralTab({ s }: { s: Settings }) {
         <Row label={t("settings.ecoMode")} hint={t("settings.ecoModeHint")}>
           <Toggle label={t("settings.ecoMode")} checked={s.ecoMode} onChange={(v) => update((x) => ({ ...x, ecoMode: v }))} />
         </Row>
+        {!IS_LINUX && (
         <Row label={t("settings.winKeyMenu")} hint={t("settings.winKeyMenuHint")}>
           <Toggle label={t("settings.winKeyMenu")} checked={s.winKeyMenu === true} onChange={(v) => update((x) => ({ ...x, winKeyMenu: v, winKeySearch: v ? false : x.winKeySearch }))} />
         </Row>
+        )}
+        {!IS_LINUX && (
         <Row label={t("settings.winKeySearch")} hint={t("settings.winKeySearchHint")}>
           <Toggle label={t("settings.winKeySearch")} checked={s.winKeySearch === true} onChange={(v) => update((x) => ({ ...x, winKeySearch: v, winKeyMenu: v ? false : x.winKeyMenu }))} />
         </Row>
-        <SearchHotkeyRow on={s.searchHotkey === true} />
+        )}
+        {!IS_LINUX && <SearchHotkeyRow on={s.searchHotkey === true} />}
       </Section>
+      {!IS_LINUX && (
       <Section span={1} title={t("settings.taskbar")} description={t("settings.taskbarDesc")}>
         <div className="pt-1">
           <Segmented value={s.taskbarMode} options={taskbarOptions} onChange={(mode) => void ipc.setTaskbarMode(mode)} />
@@ -557,6 +575,7 @@ function GeneralTab({ s }: { s: Settings }) {
           {s.taskbarMode === "completely_hidden" ? t("settings.taskbar.hintHidden") : s.taskbarMode === "auto_hide" ? t("settings.taskbar.hintAutoHide") : t("settings.taskbar.hintKeep")}
         </p>
       </Section>
+      )}
       <Section span={1} title={t("settings.language")} description={t("settings.languageHint")}>
         <div className="pt-1">
           {/* ponytail: native select (7 languages no longer fit a segmented pill); swap for a glass listbox if the OS dropdown clashes. */}
