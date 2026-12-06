@@ -40,10 +40,10 @@ pub fn run() {
             linux::commands::linux_host_snapshot, linux::commands::linux_screen_geometries,
             linux::commands::linux_user_display_name, linux::commands::linux_list_windows,
             linux::commands::linux_activate_window, linux::commands::linux_request_close_window,
-            linux::commands::linux_process_snapshot, linux::commands::get_settings,
+            linux::commands::linux_process_snapshot, linux::commands::user_display_name, linux::commands::get_settings,
             linux::commands::update_settings, linux::commands::get_note, linux::commands::save_note,
             linux::commands::list_todos, linux::commands::add_todo, linux::commands::set_todo_done,
-            linux::commands::delete_todo, linux::commands::clear_done_todos,
+            linux::commands::delete_todo, linux::commands::clear_done_todos,\n            linux::commands::get_layout, linux::commands::save_layout,
         ])
         .build(tauri::generate_context!())
         .expect("build Lucent Linux application");

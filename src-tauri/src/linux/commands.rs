@@ -53,28 +53,66 @@ pub fn update_settings(state: tauri::State<'_, crate::AppState>, mut settings: c
     Ok(settings)
 }
 #[tauri::command]
-pub fn get_note(state: tauri::State<'_, crate::AppState>, note_id: String) -> String { state.db.get_note(&note_id) }
-#[tauri::command]
-pub fn save_note(state: tauri::State<'_, crate::AppState>, note_id: String, content: String) -> Result<(), String> {
-    state.db.save_note(&note_id, &content).map_err(|e| e.to_string())
+pub fn get_note(state: tauri::State<'_, crate::AppState>, id: String) -> String {
+    state.db.get_note(&id)
 }
 #[tauri::command]
-pub fn list_todos(state: tauri::State<'_, crate::AppState>, list_id: String) -> Result<Vec<crate::storage::db::Todo>, String> {
-    state.db.list_todos(&list_id).map_err(|e| e.to_string())
+pub fn save_note(state: tauri::State<'_, crate::AppState>, id: String, content: String) -> Result<(), String> {
+    state.db.save_note(&id, &content).map_err(|e| e.to_string())
 }
 #[tauri::command]
-pub fn add_todo(state: tauri::State<'_, crate::AppState>, list_id: String, text: String) -> Result<i64, String> {
-    state.db.add_todo(&list_id, &text).map_err(|e| e.to_string())
+pub fn list_todos(state: tauri::State<'_, crate::AppState>, list: String) -> Result<Vec<crate::storage::db::Todo>, String> {
+    state.db.list_todos(&list).map_err(|e| e.to_string())
 }
 #[tauri::command]
-pub fn set_todo_done(state: tauri::State<'_, crate::AppState>, id: i64, done: bool) -> Result<(), String> {
-    state.db.set_todo_done(id, done).map_err(|e| e.to_string())
+pub fn add_todo(state: tauri::State<'_, crate::AppState>, list: String, text: String) -> Result<Vec<crate::storage::db::Todo>, String> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Err("todo text is empty".into());
+    }
+    state.db.add_todo(&list, text).map_err(|e| e.to_string())?;
+    state.db.list_todos(&list).map_err(|e| e.to_string())
 }
 #[tauri::command]
-pub fn delete_todo(state: tauri::State<'_, crate::AppState>, id: i64) -> Result<(), String> {
-    state.db.delete_todo(id).map_err(|e| e.to_string())
+pub fn set_todo_done(state: tauri::State<'_, crate::AppState>, list: String, id: i64, done: bool) -> Result<Vec<crate::storage::db::Todo>, String> {
+    state.db.set_todo_done(id, done).map_err(|e| e.to_string())?;
+    state.db.list_todos(&list).map_err(|e| e.to_string())
 }
 #[tauri::command]
-pub fn clear_done_todos(state: tauri::State<'_, crate::AppState>, list_id: String) -> Result<(), String> {
-    state.db.clear_done_todos(&list_id).map_err(|e| e.to_string())
+pub fn delete_todo(state: tauri::State<'_, crate::AppState>, list: String, id: i64) -> Result<Vec<crate::storage::db::Todo>, String> {
+    state.db.delete_todo(id).map_err(|e| e.to_string())?;
+    state.db.list_todos(&list).map_err(|e| e.to_string())
+}
+#[tauri::command]
+pub fn clear_done_todos(state: tauri::State<'_, crate::AppState>, list: String) -> Result<Vec<crate::storage::db::Todo>, String> {
+    state.db.clear_done_todos(&list).map_err(|e| e.to_string())?;
+    state.db.list_todos(&list).map_err(|e| e.to_string())
+}
+
+/// Shared widget layout is persisted in the same SQLite key/value store on both platforms.
+#[tauri::command]
+pub fn get_layout(state: tauri::State<'_, crate::AppState>) -> Option<serde_json::Value> {
+    state.db.kv_get("layout").and_then(|json| serde_json::from_str(&json).ok())
+}
+
+#[tauri::command]
+pub fn save_layout(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, crate::AppState>,
+    layout: serde_json::Value,
+) -> Result<(), String> {
+    if !layout.is_array() {
+        return Err("layout must be an array".into());
+    }
+    let json = serde_json::to_string(&layout).map_err(|e| e.to_string())?;
+    state.db.kv_set("layout", &json).map_err(|e| e.to_string())?;
+    use tauri::Emitter;
+    app.emit("layout:changed", serde_json::json!({ "source": window.label(), "layout": layout }))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn user_display_name() -> String {
+    super::user_display_name()
 }
