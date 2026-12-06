@@ -4,6 +4,7 @@
   "bundle": {
     "active": true,
     "targets": ["deb", "appimage"],
+    "createUpdaterArtifacts": false,
     "category": "Utility",
     "shortDescription": "A customizable desktop dock and widget panel",
     "longDescription": "Lucent StringSoul is a customizable desktop dock and widget panel for Linux.",
