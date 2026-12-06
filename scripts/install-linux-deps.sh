@@ -16,6 +16,7 @@ sudo apt-get install -y \
   libssl-dev \
   libgtk-3-dev \
   libwebkit2gtk-4.1-dev \
+  libglib2.0-bin \
   libayatana-appindicator3-dev \
   librsvg2-dev \
   patchelf \
