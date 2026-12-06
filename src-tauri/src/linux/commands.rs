@@ -193,7 +193,6 @@ pub fn media_open_source() -> Result<String,String> {
 /// Reveal the hidden dock after its webview has initialized.
 #[tauri::command]
 pub fn overlay_ready(window:tauri::WebviewWindow,state:tauri::State<'_,crate::AppState>)->Result<(),String>{
- use tauri::Manager;
  let settings=state.settings.read().clone();
  if let Some(monitor)=window.current_monitor().map_err(|e|format!("read current monitor: {e}"))?
   .or(window.primary_monitor().map_err(|e|format!("read primary monitor: {e}"))?){
@@ -201,8 +200,10 @@ pub fn overlay_ready(window:tauri::WebviewWindow,state:tauri::State<'_,crate::Ap
   let screen=*monitor.size();
   let origin=*monitor.position();
   let full_width=settings.full_width && matches!(settings.position.as_str(),"top"|"bottom");
-  let logical_width=if full_width{screen.width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
-  let logical_height=if matches!(settings.position.as_str(),"left"|"right"){1200.0}else{540.0};
+  let desired_width=if full_width{screen.width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
+  let desired_height=if matches!(settings.position.as_str(),"left"|"right"){1200.0}else{540.0};
+  let logical_width=desired_width.min(screen.width as f64/scale);
+  let logical_height=desired_height.min(screen.height as f64/scale);
   let width=(logical_width*scale).round().max(1.0) as u32;
   let height=(logical_height*scale).round().max(1.0) as u32;
   window.set_size(tauri::LogicalSize::new(logical_width,logical_height))
@@ -271,3 +272,9 @@ pub fn close_window(app:tauri::AppHandle,label:String)->Result<(),String>{
  }
  Ok(())
 }
+
+
+/// No Linux provider pollers are registered yet; return an empty collection rather than
+/// allowing the shared frontend's initial provider query to reject as an unknown command.
+#[tauri::command]
+pub fn get_providers() -> Vec<serde_json::Value> { Vec::new() }
