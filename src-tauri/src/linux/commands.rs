@@ -188,3 +188,54 @@ pub fn media_seek(position_ms:i64) -> Result<(),String> { super::media::seek(pos
 pub fn media_open_source() -> Result<String,String> {
  Err("Opening or focusing another media player's window is not exposed by the MPRIS protocol.".into())
 }
+
+
+/// Reveal the hidden dock after its webview has initialized.
+#[tauri::command]
+pub fn overlay_ready(window:tauri::WebviewWindow)->Result<(),String>{
+ window.show().map_err(|e|format!("show Lucent dock: {e}"))
+}
+
+/// Create a user-facing auxiliary Lucent window. Only known labels are accepted.
+#[tauri::command]
+pub fn open_window(app:tauri::AppHandle,label:String,tab:Option<String>)->Result<(),String>{
+ use tauri::Manager;
+ let (title,width,height)=match label.as_str(){
+  "picker"=>("Lucent Widgets",760.0,680.0),
+  "settings"=>("Lucent Settings",1120.0,780.0),
+  "setup"=>("Lucent Setup",900.0,720.0),
+  "mini-player"=>("Lucent Mini Player",360.0,100.0),
+  "toast"=>("Lucent Notifications",420.0,220.0),
+  _=>return Err(format!("unsupported Lucent window label: {label}")),
+ };
+ if let Some(existing)=app.get_webview_window(&label){
+  existing.show().map_err(|e|format!("show {label} window: {e}"))?;
+  existing.set_focus().map_err(|e|format!("focus {label} window: {e}"))?;
+  return Ok(());
+ }
+ let mut url=format!("index.html?window={label}");
+ if let Some(tab)=tab{
+  let encoded=url::form_urlencoded::byte_serialize(tab.as_bytes()).collect::<String>();
+  url.push_str("&tab=");url.push_str(&encoded);
+ }
+ let window=tauri::WebviewWindowBuilder::new(&app,&label,tauri::WebviewUrl::App(url.into()))
+  .title(title).inner_size(width,height).decorations(false).transparent(true)
+  .always_on_top(true).skip_taskbar(true).resizable(false).visible(false).build()
+  .map_err(|e|format!("create {label} window: {e}"))?;
+ window.center().map_err(|e|format!("center {label} window: {e}"))?;
+ window.show().map_err(|e|format!("show {label} window: {e}"))?;
+ window.set_focus().map_err(|e|format!("focus {label} window: {e}"))
+}
+
+/// Auxiliary windows may close; the main dock and the Cinnamon desktop are never closed by this command.
+#[tauri::command]
+pub fn close_window(app:tauri::AppHandle,label:String)->Result<(),String>{
+ use tauri::Manager;
+ if !matches!(label.as_str(),"picker"|"settings"|"setup"|"mini-player"|"toast"){
+  return Err(format!("refusing to close protected window: {label}"));
+ }
+ if let Some(window)=app.get_webview_window(&label){
+  window.close().map_err(|e|format!("close {label} window: {e}"))?;
+ }
+ Ok(())
+}

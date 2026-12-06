@@ -23,7 +23,7 @@ fn parse_wpctl_volume(output:&str)->Result<(u32,bool),String>{
  Ok(((value.clamp(0.0,1.5)*100.0).round() as u32,output.contains("[MUTED]")))
 }
 fn parse_pactl_volume(output:&str)->Result<u32,String>{
- let percent=output.split('%').next().and_then(|left|left.rsplit_whitespace().next())
+ let percent=output.split('%').next().and_then(|left|left.split_whitespace().last())
   .and_then(|value|value.parse::<u32>().ok())
   .ok_or_else(||format!("could not parse pactl sink volume: {output}"))?;
  Ok(percent.min(150))

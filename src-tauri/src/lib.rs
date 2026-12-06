@@ -53,6 +53,7 @@ pub fn run() {
             linux::commands::get_audio_sessions, linux::commands::set_app_volume, linux::commands::set_app_mute,
             linux::commands::media_state, linux::commands::media_command, linux::commands::media_pause,
             linux::commands::media_seek, linux::commands::media_open_source,
+            linux::commands::overlay_ready, linux::commands::open_window, linux::commands::close_window,
         ])
         .build(tauri::generate_context!())
         .expect("build Lucent Linux application");
