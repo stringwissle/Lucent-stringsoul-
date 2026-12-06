@@ -28,5 +28,9 @@ jobs:
             libayatana-appindicator3-dev librsvg2-dev libwebkit2gtk-4.1-dev
       - name: Remove developer-only Cargo cache override
         run: rm -rf .cargo
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
       - name: Check Linux Rust target
         run: cargo check --manifest-path src-tauri/Cargo.toml

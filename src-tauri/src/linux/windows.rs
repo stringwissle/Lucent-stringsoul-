@@ -72,7 +72,6 @@ fn decode_x11_text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).trim_end_matches('\0').to_string()
 }
 
-
 fn send_ewmh_request(window: Window, message_name: &[u8], data: [u32; 5]) -> Result<(), String> {
     let (connection, screen_number) =
         x11rb::connect(None).map_err(|e| format!("connect to X11 display: {e}"))?;
@@ -137,14 +136,14 @@ pub fn list_windows() -> Result<Vec<LinuxWindow>, String> {
 
     // Read the full client-list property; EWMH stores an array of X11 window IDs.
     let list = connection
-        .get_property(false, root, client_list_stacking, AtomEnum::WINDOW.into(), 0, u32::MAX)
+        .get_property(false, root, client_list_stacking, AtomEnum::WINDOW, 0, u32::MAX)
         .ok()
         .and_then(|cookie| cookie.reply().ok())
         .and_then(|reply| reply.value32().map(|values| values.collect::<Vec<_>>()))
         .filter(|values| !values.is_empty())
         .or_else(|| {
             connection
-                .get_property(false, root, client_list, AtomEnum::WINDOW.into(), 0, u32::MAX)
+                .get_property(false, root, client_list, AtomEnum::WINDOW, 0, u32::MAX)
                 .ok()?
                 .reply()
                 .ok()?
