@@ -1,3 +1,4 @@
+pub mod windows;
 //! Linux desktop/session helpers. Uses XDG conventions rather than emulating Windows APIs.
 use std::path::{Path, PathBuf};
 fn env_path(key: &str) -> Option<PathBuf> { std::env::var_os(key).filter(|v| !v.is_empty()).map(PathBuf::from) }
