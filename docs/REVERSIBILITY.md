@@ -5,18 +5,18 @@ Lucent StringSoul is an optional, reversible user-session panel experience. It i
 ## Non-negotiable safety rules
 
 1. Never uninstall, overwrite, or patch Cinnamon packages, panel binaries, schemas, or system files.
-2. Never change panel configuration before saving a user-scoped snapshot.
+2. Never change a Cinnamon panel key without recording its original value first.
 3. Keep integration under the user's home directory and XDG config/data/state locations.
 4. Provide a restore path that works even if the Lucent UI cannot start.
-5. Uninstall restores only settings Lucent changed, removes Lucent autostart/extension files, and preserves user data unless the user explicitly requests purge.
+5. Uninstall restores only keys Lucent explicitly changed, removes Lucent autostart/extension files, and preserves user data unless the user explicitly requests purge.
 6. Do not activate panel takeover automatically on first launch; require explicit opt-in.
 7. If activation fails or Lucent crashes, the normal Cinnamon panel must remain available or be restored by the supervisor.
 
-## Current implementation
+## Recovery implementation
 
-- `scripts/lucent-panel-backup.sh` snapshots panel-named Cinnamon settings; it does not modify settings.
-- `scripts/lucent-panel-restore.sh` restores the saved panel settings.
-- `scripts/uninstall-linux.sh` restores the snapshot and removes user-scoped Lucent integration. It preserves application data by default; `--purge` is explicit.
-- No Cinnamon panel setting is currently disabled or changed by this branch. Actual takeover remains unimplemented.
+- \`scripts/lucent-panel-backup.sh\` prepares a private recovery journal without changing settings.
+- \`scripts/lucent-panel-set.sh\` records a key's original value once, then changes that key. Panel integration must use this helper for every gsettings mutation.
+- \`scripts/lucent-panel-restore.sh\` restores only the keys in that journal.
+- \`scripts/uninstall-linux.sh\` restores the journal and removes user-scoped Lucent integration. It preserves app data by default; \`--purge\` is explicit.
 
-The snapshot is intentionally scoped to panel-related keys instead of dumping the entire Cinnamon settings tree, avoiding accidental rollback of unrelated preferences.
+The journal is deliberately not a full dump of Cinnamon settings. This prevents uninstall from reverting unrelated preferences changed by the user while Lucent is installed. Actual panel takeover is not implemented yet, and this branch has not changed any Cinnamon settings.
