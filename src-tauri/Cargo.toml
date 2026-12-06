@@ -61,3 +61,7 @@ custom-protocol = ["tauri/custom-protocol"]
 # `tauri dev` builds this crate optimized. Dependencies stay at the default.
 [profile.dev.package.lucent]
 opt-level = 3
+
+# Linux desktop protocol access. Kept target-specific so Windows builds remain unchanged.
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.14.0", features = ["randr"] }

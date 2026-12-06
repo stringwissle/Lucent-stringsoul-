@@ -43,3 +43,14 @@ mod tests {
   assert!(!is_build_output(Path::new("/home/user/apps/lucent")));
  }
 }
+
+/// Query the X11 server's screen geometries. This is read-only and does not alter panel/work-area state.
+pub fn x11_screen_geometries() -> Result<Vec<(u16, u16)>, String> {
+    use x11rb::connection::Connection;
+    let (connection, _) = x11rb::connect(None).map_err(|e| format!("connect to X11 display: {e}"))?;
+    let screens = connection.setup().roots.iter()
+        .map(|screen| (screen.width_in_pixels, screen.height_in_pixels))
+        .collect::<Vec<_>>();
+    if screens.is_empty() { return Err("X11 server reported no screens".into()); }
+    Ok(screens)
+}
