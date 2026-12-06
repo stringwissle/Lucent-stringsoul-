@@ -38,11 +38,25 @@ pub struct ScreenTimeDay {
     pub top_apps: Vec<ScreenTimeApp>,
 }
 
+#[cfg(target_os = "windows")]
 pub fn data_dir() -> PathBuf {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
     base.join("lucent")
+}
+
+#[cfg(target_os = "linux")]
+pub fn data_dir() -> PathBuf {
+    crate::linux::app_data_dir()
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
+pub fn data_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join(".local/share/lucent")
 }
 
 /// Former names, newest first: (`%APPDATA%` folder = db file stem, WebView2 identifier).
@@ -57,6 +71,7 @@ fn legacy_source(appdata: &std::path::Path) -> Option<(&'static str, &'static st
 /// the db with settings, dock layout and pinned apps, image-frame and Start-button media, recipes, icon cache, taskbar
 /// state) to `%APPDATA%\lucent`, and that same generation's WebView2 localStorage (widget state) to the new identifier's
 /// profile. Runs before anything creates either target; never overwrites them. The old folders stay as a backup.
+#[cfg(target_os = "windows")]
 pub fn migrate_legacy_data() {
     let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) else { return };
     let Some((name, identifier)) = legacy_source(&appdata) else { return };
@@ -70,6 +85,9 @@ pub fn migrate_legacy_data() {
         }
     }
 }
+
+#[cfg(not(target_os = "windows"))]
+pub fn migrate_legacy_data() {}
 
 /// Copies `old` to `new` when `new` does not exist yet, renaming `wingloss.db` / `winglass.db` (and their WAL) to
 /// `lucent.db`. The copy lands in a sibling folder first, so an interrupted run is redone rather than leaving half the data.
