@@ -48,6 +48,11 @@ pub fn run() {
             linux::commands::search_installed_apps, linux::commands::launch_app,
             linux::commands::activate_window,
             linux::commands::app_window_command, linux::commands::close_app_window,
+            linux::commands::audio_state, linux::commands::audio_set_volume, linux::commands::audio_step,
+            linux::commands::audio_set_mute, linux::commands::audio_set_device,
+            linux::commands::get_audio_sessions, linux::commands::set_app_volume, linux::commands::set_app_mute,
+            linux::commands::media_state, linux::commands::media_command, linux::commands::media_pause,
+            linux::commands::media_seek, linux::commands::media_open_source,
         ])
         .build(tauri::generate_context!())
         .expect("build Lucent Linux application");

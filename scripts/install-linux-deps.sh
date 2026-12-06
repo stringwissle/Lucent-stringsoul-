@@ -19,7 +19,10 @@ sudo apt-get install -y \
   libayatana-appindicator3-dev \
   librsvg2-dev \
   patchelf \
-  libxdo-dev
+  libxdo-dev \
+  playerctl \
+  pipewire-bin \
+  pulseaudio-utils
 
 echo
 echo "Native build dependencies installed."

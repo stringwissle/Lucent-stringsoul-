@@ -12,8 +12,8 @@ The first supported Linux target is Linux Mint Cinnamon on X11. Linux desktop AP
 | Activate / gracefully close a window | SetForegroundWindow, WM_CLOSE | EWMH _NET_ACTIVE_WINDOW / _NET_CLOSE_WINDOW client messages |
 | Installed app discovery and launch | Registry, Start Menu, Shell APIs | XDG application directories and .desktop entries; launch via desktop Exec semantics / GAppInfo |
 | System and process statistics | Win32 process and system APIs | /proc, /sys, sysinfo |
-| Audio devices, master volume, per-app streams | Windows Core Audio | PipeWire first (native API / wpctl fallback), with PulseAudio compatibility |
-| Media session controls | Windows SMTC | MPRIS over the session D-Bus |
+| Audio devices, master volume, per-app streams | Windows Core Audio | PipeWire `wpctl` master output, PulseAudio `pactl` fallback; per-app mixer/device switching still pending |
+| Media session controls | Windows SMTC | MPRIS over the session D-Bus through `playerctl` |
 | Notifications | Windows toast notifications | FreeDesktop Notifications over D-Bus |
 | Bluetooth | Windows Bluetooth / WinRT | BlueZ over D-Bus |
 | Wi-Fi and hotspot | Windows WLAN / WinRT | NetworkManager over D-Bus |
@@ -41,15 +41,18 @@ The first supported Linux target is Linux Mint Cinnamon on X11. Linux desktop AP
 - Per-user XDG Autostart writer.
 - Read-only host and memory snapshot from /etc/os-release and /proc/meminfo.
 - Read-only X11 screen geometry query.
-- Read-only EWMH top-level window discovery, including title, PID when advertised, geometry and active-window status.
+- EWMH top-level window discovery, including title, PID when advertised, geometry and active-window status; activate, minimize, maximize/restore and graceful close requests.
+- Linux master-output volume and mute using PipeWire `wpctl`, with PulseAudio `pactl` fallback; output changes are scoped to the default sink.
+- MPRIS media state, play/pause, next/previous and seek through `playerctl` on the user's session bus.
 - EWMH requests to activate a window or request a graceful close. The window manager remains in control; close requests are not process kills.
 
 ## Not yet implemented / not yet wired
 
 - The Linux X11 window functions are not yet registered as Tauri commands or connected to the frontend.
 - The current lib.rs and commands.rs still import Windows-only modules directly. The application entry point and command surface must be split before a Linux build can succeed.
-- Linux audio, MPRIS, app catalog, NetworkManager, BlueZ, UDisks2, UPower, clipboard, and lock/unlock lifecycle integrations remain to be implemented.
-- No Linux build, package, or live Mint test has been verified yet.
+- Per-application audio sessions, audio device switching, and microphone capture/mute controls remain to be implemented.
+- NetworkManager, BlueZ, UDisks2, UPower, clipboard, brightness, tray replacement, and lock/unlock lifecycle integrations remain to be implemented.
+- CI checks are being run for the Linux target; a live Mint session and packaged installation test are still required.
 
 ## Reversibility rules
 

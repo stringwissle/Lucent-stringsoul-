@@ -149,3 +149,42 @@ pub fn app_window_command(hwnd: u32, action: String) -> Result<(), String> {
 pub fn close_app_window(hwnd: u32) -> Result<(), String> {
     super::windows::request_close_window(hwnd)
 }
+
+
+// Native Linux audio: PipeWire wpctl, with pactl fallback.
+#[tauri::command]
+pub fn audio_state() -> Result<super::audio::AudioState,String> { super::audio::state() }
+#[tauri::command]
+pub fn audio_set_volume(volume:u32) -> Result<super::audio::AudioState,String> { super::audio::set_volume(volume) }
+#[tauri::command]
+pub fn audio_step(delta:i32) -> Result<super::audio::AudioState,String> { super::audio::step(delta) }
+#[tauri::command]
+pub fn audio_set_mute(muted:Option<bool>) -> Result<super::audio::AudioState,String> { super::audio::set_mute(muted) }
+#[tauri::command]
+pub fn audio_set_device(id:String) -> Result<super::audio::AudioState,String> { super::audio::set_device(&id) }
+#[tauri::command]
+pub fn get_audio_sessions() -> Result<Vec<serde_json::Value>,String> {
+ Err("Per-application volume sessions are not yet supported by the Linux audio backend.".into())
+}
+#[tauri::command]
+pub fn set_app_volume(_pid:u32,_volume:u8) -> Result<Vec<serde_json::Value>,String> {
+ Err("Per-application volume control is not yet supported by the Linux audio backend.".into())
+}
+#[tauri::command]
+pub fn set_app_mute(_pid:u32,_muted:bool) -> Result<Vec<serde_json::Value>,String> {
+ Err("Per-application mute control is not yet supported by the Linux audio backend.".into())
+}
+
+// MPRIS media control over the user's D-Bus session bus.
+#[tauri::command]
+pub fn media_state() -> super::media::MediaState { super::media::state() }
+#[tauri::command]
+pub fn media_command(action:String) -> Result<(),String> { super::media::command(&action) }
+#[tauri::command]
+pub fn media_pause() -> Result<(),String> { super::media::command("pause") }
+#[tauri::command]
+pub fn media_seek(position_ms:i64) -> Result<(),String> { super::media::seek(position_ms) }
+#[tauri::command]
+pub fn media_open_source() -> Result<String,String> {
+ Err("Opening or focusing another media player's window is not exposed by the MPRIS protocol.".into())
+}
