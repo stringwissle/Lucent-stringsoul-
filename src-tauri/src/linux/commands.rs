@@ -39,10 +39,10 @@ pub fn linux_process_snapshot(limit: Option<usize>) -> Result<Vec<processes::Pro
 }
 
 #[tauri::command]
-pub fn get_settings(state: tauri::State<'_, crate::AppState>) -> super::settings::Settings { state.settings.read().clone() }
+pub fn get_settings(state: tauri::State<'_, crate::AppState>) -> crate::storage::settings::Settings { state.settings.read().clone() }
 
 #[tauri::command]
-pub fn update_settings(state: tauri::State<'_, crate::AppState>, mut settings: super::settings::Settings) -> Result<super::settings::Settings, String> {
+pub fn update_settings(state: tauri::State<'_, crate::AppState>, mut settings: crate::storage::settings::Settings) -> Result<crate::storage::settings::Settings, String> {
     settings.cap_custom_css();
     settings.save(&state.db).map_err(|e| e.to_string())?;
     *state.settings.write() = settings.clone();
@@ -55,7 +55,7 @@ pub fn save_note(state: tauri::State<'_, crate::AppState>, note_id: String, cont
     state.db.save_note(&note_id, &content).map_err(|e| e.to_string())
 }
 #[tauri::command]
-pub fn list_todos(state: tauri::State<'_, crate::AppState>, list_id: String) -> Result<Vec<super::db::Todo>, String> {
+pub fn list_todos(state: tauri::State<'_, crate::AppState>, list_id: String) -> Result<Vec<crate::storage::db::Todo>, String> {
     state.db.list_todos(&list_id).map_err(|e| e.to_string())
 }
 #[tauri::command]

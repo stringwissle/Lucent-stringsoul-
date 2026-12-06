@@ -29,4 +29,4 @@ jobs:
       - name: Remove developer-only Cargo cache override
         run: rm -rf .cargo
       - name: Check Linux Rust target
-        run: cargo check --manifest-path src-tauri/Cargo.toml --lib
+        run: cargo check --manifest-path src-tauri/Cargo.toml
