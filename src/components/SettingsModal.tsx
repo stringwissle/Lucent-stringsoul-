@@ -624,7 +624,7 @@ function GeneralTab({ s }: { s: Settings }) {
 
 function AppearanceTab({ s }: { s: Settings }) {
   const { t } = useI18n();
-  const glassTheme = THEMES[s.theme]?.usesGlassShader ?? false;
+  const glassTheme = !IS_LINUX && (THEMES[s.theme]?.usesGlassShader ?? false);
   const frostLevel = Math.round((s.glassFrostLevel ?? DEFAULT_FROST_LEVEL) * 100);
   const frostKey = frostLevel < 34 ? "frost.clear" : frostLevel < 67 ? "frost.balanced" : "frost.frosted";
   const frostName = t(frostKey);

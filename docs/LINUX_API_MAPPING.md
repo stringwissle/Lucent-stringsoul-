@@ -14,6 +14,7 @@ The first supported Linux target is Linux Mint Cinnamon on X11. Linux desktop AP
 | System and process statistics | Win32 process and system APIs | /proc, /sys, sysinfo |
 | Audio devices, master volume, per-app streams | Windows Core Audio | PipeWire `wpctl` master output, PulseAudio `pactl` fallback; per-app mixer/device switching still pending |
 | Media session controls | Windows SMTC | MPRIS over the session D-Bus through `playerctl` |
+| Live desktop-refraction glass | Windows desktop duplication / shader | CSS compositor glass fallback; live X11 capture/refraction remains pending |
 | Notifications | Windows toast notifications | FreeDesktop Notifications over D-Bus |
 | Bluetooth | Windows Bluetooth / WinRT | BlueZ over D-Bus |
 | Wi-Fi and hotspot | Windows WLAN / WinRT | NetworkManager over D-Bus |

@@ -212,7 +212,7 @@ fn position_dock_window(window:&tauri::WebviewWindow,settings:&crate::storage::s
   let width=(logical_width*scale).round().max(1.0) as u32;
   let height=(logical_height*scale).round().max(1.0) as u32;
   window.set_size(tauri::LogicalSize::new(logical_width,logical_height)).map_err(|e|e.to_string())?;
-  let offset=(settings.dock_offset.max(0.0)*scale).round() as i32;
+  let offset=if full_width{0}else{(settings.dock_offset.max(0.0)*scale).round() as i32};
   let x=match settings.position.as_str(){"left"=>origin.x+offset,"right"=>origin.x+screen.width as i32-width as i32-offset,_=>origin.x+(screen.width as i32-width as i32)/2};
   let y=match settings.position.as_str(){"top"=>origin.y+offset,"bottom"=>origin.y+screen.height as i32-height as i32-offset,_=>origin.y+(screen.height as i32-height as i32)/2};
   window.set_position(tauri::PhysicalPosition::new(x,y)).map_err(|e|e.to_string())?;
