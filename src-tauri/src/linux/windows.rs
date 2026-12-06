@@ -65,9 +65,11 @@ fn window_title<C: Connection>(
         .filter(|value| !value.is_empty())
         .or_else(|| property(connection, window, wm_name, AtomEnum::STRING.into()))
         .unwrap_or_default();
-    String::from_utf8_lossy(&bytes)
-        .trim_end_matches('\0')
-        .to_string()
+    decode_x11_text(&bytes)
+}
+
+fn decode_x11_text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).trim_end_matches('\0').to_string()
 }
 
 /// List EWMH-managed top-level windows in stacking order. Unsupported/non-EWMH
@@ -90,14 +92,13 @@ pub fn list_windows() -> Result<Vec<LinuxWindow>, String> {
     let net_wm_pid = atom(&connection, b"_NET_WM_PID")?;
     let net_active_window = atom(&connection, b"_NET_ACTIVE_WINDOW")?;
 
-    let windows = property_u32(&connection, root, client_list_stacking, AtomEnum::WINDOW.into())
-        .or_else(|| property_u32(&connection, root, client_list, AtomEnum::WINDOW.into()));
-    // Read the full client-list property separately: property_u32 is intentionally scalar.
+    // Read the full client-list property; EWMH stores an array of X11 window IDs.
     let list = connection
         .get_property(false, root, client_list_stacking, AtomEnum::WINDOW, 0, u32::MAX)
-        .and_then(|cookie| cookie.reply())
         .ok()
-        .and_then(|reply| reply.value32().map(Iterator::collect))
+        .and_then(|cookie| cookie.reply().ok())
+        .and_then(|reply| reply.value32().map(|values| values.collect::<Vec<_>>()))
+        .filter(|values| !values.is_empty())
         .or_else(|| {
             connection
                 .get_property(false, root, client_list, AtomEnum::WINDOW, 0, u32::MAX)
@@ -105,12 +106,11 @@ pub fn list_windows() -> Result<Vec<LinuxWindow>, String> {
                 .reply()
                 .ok()?
                 .value32()
-                .map(Iterator::collect)
+                .map(|values| values.collect::<Vec<_>>())
         })
         .unwrap_or_default();
     let active = property_u32(&connection, root, net_active_window, AtomEnum::WINDOW.into());
 
-    let _ = windows; // A missing stacking list is handled by the fallback above.
     let mut result = Vec::with_capacity(list.len());
     for id in list {
         let geometry = match connection.get_geometry(id).and_then(|cookie| cookie.reply()) {
@@ -137,9 +137,7 @@ pub fn list_windows() -> Result<Vec<LinuxWindow>, String> {
 mod tests {
     #[test]
     fn title_decoder_handles_utf8_and_nul_termination() {
-        let title = String::from_utf8_lossy("Lucent – StringSoul\0".as_bytes())
-            .trim_end_matches('\0')
-            .to_string();
+        let title = super::decode_x11_text("Lucent – StringSoul\0".as_bytes());
         assert_eq!(title, "Lucent – StringSoul");
     }
 }
