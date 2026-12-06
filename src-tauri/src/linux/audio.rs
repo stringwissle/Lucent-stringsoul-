@@ -31,10 +31,12 @@ fn parse_pactl_volume(output:&str)->Result<u32,String>{
 fn use_wpctl()->bool { Command::new("wpctl").arg("--version").output().is_ok() }
 pub fn state()->Result<AudioState,String>{
  if use_wpctl(){
-  let out=run("wpctl",&["get-volume","@DEFAULT_AUDIO_SINK@"])?;
-  let (volume,muted)=parse_wpctl_volume(&out)?;
-  return Ok(AudioState{available:true,volume,muted,device_id:"default".into(),device_name:"Default output".into(),
-   devices:vec![AudioDevice{id:"default".into(),name:"Default output".into(),is_default:true}]});
+  if let Ok(out)=run("wpctl",&["get-volume","@DEFAULT_AUDIO_SINK@"]){
+   if let Ok((volume,muted))=parse_wpctl_volume(&out){
+    return Ok(AudioState{available:true,volume,muted,device_id:"default".into(),device_name:"Default output".into(),
+     devices:vec![AudioDevice{id:"default".into(),name:"Default output".into(),is_default:true}]});
+   }
+  }
  }
  let volume_out=run("pactl",&["get-sink-volume","@DEFAULT_SINK@"])?;
  let mute_out=run("pactl",&["get-sink-mute","@DEFAULT_SINK@"])?;
@@ -48,15 +50,21 @@ pub fn state()->Result<AudioState,String>{
 }
 pub fn set_volume(volume:u32)->Result<AudioState,String>{
  let value=volume.min(100);
- if use_wpctl(){run("wpctl",&["set-volume","@DEFAULT_AUDIO_SINK@",&format!("{:.2}",value as f64/100.0)])?;}
- else{run("pactl",&["set-sink-volume","@DEFAULT_SINK@",&format!("{value}%")])?;}
+ if use_wpctl(){
+  if run("wpctl",&["set-volume","@DEFAULT_AUDIO_SINK@",&format!("{:.2}",value as f64/100.0)]).is_err(){
+   run("pactl",&["set-sink-volume","@DEFAULT_SINK@",&format!("{value}%")])?;
+  }
+ }else{run("pactl",&["set-sink-volume","@DEFAULT_SINK@",&format!("{value}%")])?;}
  state()
 }
 pub fn set_mute(muted:Option<bool>)->Result<AudioState,String>{
  let current=state()?;
  let target=muted.unwrap_or(!current.muted);
- if use_wpctl(){run("wpctl",&["set-mute","@DEFAULT_AUDIO_SINK@",if target{"1"}else{"0"}])?;}
- else{run("pactl",&["set-sink-mute","@DEFAULT_SINK@",if target{"1"}else{"0"}])?;}
+ if use_wpctl(){
+  if run("wpctl",&["set-mute","@DEFAULT_AUDIO_SINK@",if target{"1"}else{"0"}]).is_err(){
+   run("pactl",&["set-sink-mute","@DEFAULT_SINK@",if target{"1"}else{"0"}])?;
+  }
+ }else{run("pactl",&["set-sink-mute","@DEFAULT_SINK@",if target{"1"}else{"0"}])?;}
  state()
 }
 pub fn step(delta:i32)->Result<AudioState,String>{

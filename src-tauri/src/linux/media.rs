@@ -29,12 +29,15 @@ fn field(player:&str,format:&str)->String{
 }
 fn truth(value:&str)->bool{matches!(value.trim().to_ascii_lowercase().as_str(),"true"|"1"|"yes")}
 fn status_value(value:&str)->&'static str{match value.trim(){"Playing"=>"Playing","Paused"=>"Paused","Stopped"=>"Stopped",_=>"Unknown"}}
+fn active_player()->Result<String,String>{
+ let players=run(None,&["-l"])?;
+ let names=players.lines().map(str::trim).filter(|name|!name.is_empty()).collect::<Vec<_>>();
+ names.iter().find(|name|run(Some(name),&["status"]).map(|s|s=="Playing").unwrap_or(false))
+  .or_else(||names.first()).map(|name|(*name).to_string()).ok_or_else(||"no MPRIS media player is available".into())
+}
 pub fn state()->MediaState{
- let players=match run(None,&["-l"]){Ok(value)=>value,Err(_)=>return MediaState::default()};
- let mut names=players.lines().map(str::trim).filter(|name|!name.is_empty()).collect::<Vec<_>>();
- if names.is_empty(){return MediaState::default();}
- names.sort();
- let player=names.iter().find(|name|run(Some(name),&["status"]).map(|s|s=="Playing").unwrap_or(false)).unwrap_or(&names[0]);
+ let player=match active_player(){Ok(value)=>value,Err(_)=>return MediaState::default()};
+ let player=player.as_str();
  let status=run(Some(player),&["status"]).unwrap_or_default();
  let title=field(player,"{{title}}");
  let artist=field(player,"{{artist}}");
@@ -47,21 +50,19 @@ pub fn state()->MediaState{
  let can_next=truth(&field(player,"{{canGoNext}}"));
  let can_previous=truth(&field(player,"{{canGoPrevious}}"));
  let can_seek=truth(&field(player,"{{canSeek}}"));
- MediaState{available:true,title,artist,album,status:status_value(&status).into(),source_app:player.clone(),
+ MediaState{available:true,title,artist,album,status:status_value(&status).into(),source_app:player.to_string(),
  is_liner:player.to_ascii_lowercase().contains("liner"),thumbnail:if art.starts_with("https://")||art.starts_with("http://"){Some(art)}else{None},
  can_next,can_previous,duration_ms,position_ms,position_at:chrono::Utc::now().timestamp_millis(),can_seek}
 }
 pub fn command(action:&str)->Result<(),String>{
  let args:&[&str]=match action{"toggle"=>&["play-pause"],"pause"=>&["pause"],"play"=>&["play"],"next"=>&["next"],"previous"=>&["previous"],
  _=>return Err(format!("unknown media action '{action}'"))};
- let players=run(None,&["-l"])?;
- let player=players.lines().map(str::trim).find(|p|!p.is_empty()).ok_or("no MPRIS media player is available")?;
- run(Some(player),args).map(|_|())
+ let player=active_player()?;
+ run(Some(&player),args).map(|_|())
 }
 pub fn seek(position_ms:i64)->Result<(),String>{
- let players=run(None,&["-l"])?;
- let player=players.lines().map(str::trim).find(|p|!p.is_empty()).ok_or("no MPRIS media player is available")?;
- run(Some(player),&["position",&format!("{:.3}",position_ms.max(0) as f64/1000.0)]).map(|_|())
+ let player=active_player()?;
+ run(Some(&player),&["position",&format!("{:.3}",position_ms.max(0) as f64/1000.0)]).map(|_|())
 }
 #[cfg(test)]mod tests{use super::*;#[test]fn maps_mpris_status(){assert_eq!(status_value("Playing"),"Playing");assert_eq!(status_value("Paused"),"Paused");assert_eq!(status_value("bogus"),"Unknown");}
 #[test]fn parses_boolean_capabilities(){assert!(truth("true"));assert!(!truth("false"));}}
