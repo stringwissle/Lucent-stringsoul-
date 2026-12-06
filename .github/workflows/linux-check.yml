@@ -28,6 +28,8 @@ jobs:
             libayatana-appindicator3-dev librsvg2-dev libwebkit2gtk-4.1-dev
       - name: Remove developer-only Cargo cache override
         run: rm -rf .cargo
+      - name: Test reversible Cinnamon panel journal
+        run: bash scripts/test-panel-recovery.sh
       - name: Install frontend dependencies
         run: npm ci
       - name: Build frontend
