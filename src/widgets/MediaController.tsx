@@ -265,7 +265,7 @@ function useSourceVolume(media: MediaState, onError: (message: string) => void) 
   useEffect(() => () => void (hideTimer.current && window.clearTimeout(hideTimer.current)), []);
 
   const onWheel = async (e: React.WheelEvent) => {
-    if (preview || !media.available) return;
+    if (IS_LINUX || preview || !media.available) return;
     // The dock scrolls horizontally on the wheel: this tile keeps it.
     e.stopPropagation();
     const now = performance.now();
@@ -344,7 +344,7 @@ export function MediaController({ span }: WidgetProps) {
   const playing = media.status === "Playing";
   const idle = !media.available || !media.title;
   // Idle: the artwork launches Liner. Playing: a click on the tile opens the large-cover flyout.
-  const artOpensLiner = !preview && idle;
+  const artOpensLiner = !IS_LINUX && !preview && idle;
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const toggle = preview ? undefined : () => setOpen((o) => !o);

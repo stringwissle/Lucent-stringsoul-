@@ -15,6 +15,7 @@ import { Popover, StableValue, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { errorMessage, ipc, on } from "../lib/ipc";
 import { usePreview } from "../lib/hooks";
+import { IS_LINUX } from "../lib/platform";
 import type { AppAudio, AudioState, WidgetProps } from "../types/lucent";
 
 const EMPTY: AudioState = { available: false, volume: 0, muted: false, deviceId: "", deviceName: "", devices: [] };
@@ -297,7 +298,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
     stepMaster(step);
   };
 
-  const [apps, setApps, appsError] = useAppSessions(open && !preview);
+  const [apps, setApps, appsError] = useAppSessions(open && !preview && !IS_LINUX);
   const onAppError = useCallback((e: string) => setError(e), []);
 
   const setVolume = (v: number) => {
@@ -408,7 +409,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
               ))}
             </div>
           </div>
-          <div data-testid="volume-apps" className="flex flex-col gap-0.5">
+          {!IS_LINUX && <div data-testid="volume-apps" className="flex flex-col gap-0.5">
             <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
               {t("volume.apps")}
             </div>
@@ -420,9 +421,9 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
             {apps.map((app) => (
               <AppVolumeRow key={app.pid} app={app} onChanged={setApps} onError={onAppError} />
             ))}
-          </div>
-          {(error ?? appsError) && (
-            <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error ?? appsError ?? ""}>
+          </div>}
+          {(error ?? (!IS_LINUX ? appsError : null)) && (
+            <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error ?? (!IS_LINUX ? appsError : null) ?? ""}>
               {error ?? appsError}
             </div>
           )}
