@@ -1,4 +1,6 @@
 //! Lucent shared crate entry points and native platform selection.
+#[cfg(target_os = "windows")]
+pub(crate) const TRAY_ID: &str = "lucent-tray";
 #[cfg(target_os = "windows")] mod app_icon;
 #[cfg(target_os = "windows")] mod commands;
 #[cfg(target_os = "windows")] mod diagnostics;
