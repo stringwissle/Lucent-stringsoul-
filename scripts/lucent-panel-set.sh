@@ -2,7 +2,7 @@
 set -euo pipefail
 if [[ "$#" -ne 3 ]]; then echo "Usage: $0 SCHEMA KEY GVARIANT_VALUE" >&2; exit 2; fi
 schema="$1"; key="$2"; new_value="$3"
-state_home="\${XDG_STATE_HOME:-$HOME/.local/state}"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 state_dir="$state_home/lucent-stringsoul"
 journal="$state_dir/cinnamon-panel-changes.tsv"
 mkdir -p "$state_dir"; chmod 700 "$state_dir"
