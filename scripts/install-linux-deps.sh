@@ -26,4 +26,4 @@ sudo apt-get install -y \
 
 echo
 echo "Native build dependencies installed."
-echo "The Linux Rust backend is still under development; this does not yet produce a working Lucent app."
+echo "Use: npm run tauri -- build --config src-tauri/tauri.linux.conf.json --bundles deb"
