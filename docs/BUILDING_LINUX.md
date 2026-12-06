@@ -12,6 +12,7 @@ bash scripts/install-linux-deps.sh
 
 This installs Tauri's GTK/WebKitGTK build requirements and Linux runtime tools:
 - `playerctl` for MPRIS media sessions over the user's D-Bus session bus
+- `gdbus` (`libglib2.0-bin`) for querying MPRIS capability properties on the session bus
 - `wpctl` for PipeWire master output controls
 - `pactl` as the PulseAudio / PipeWire-Pulse fallback
 
