@@ -278,3 +278,27 @@ pub fn close_window(app:tauri::AppHandle,label:String)->Result<(),String>{
 /// allowing the shared frontend's initial provider query to reject as an unknown command.
 #[tauri::command]
 pub fn get_providers() -> Vec<serde_json::Value> { Vec::new() }
+
+
+/// Send a native FreeDesktop notification through the desktop notification service.
+#[tauri::command]
+pub fn notify_native(app:tauri::AppHandle,title:String,body:String)->Result<(),String>{
+ use tauri_plugin_notification::NotificationExt;
+ app.notification().builder().title(title).body(body).show()
+  .map_err(|e|format!("send Linux desktop notification: {e}"))
+}
+
+/// The shared toast contract maps to a native Linux notification. Rich Windows toast actions
+/// are not fabricated; only the title and body are presented by the desktop notification service.
+#[tauri::command]
+pub fn push_toast(app:tauri::AppHandle,spec:serde_json::Value)->Result<(),String>{
+ let title=spec.get("title").and_then(|v|v.as_str()).unwrap_or("Lucent StringSoul").to_string();
+ let body=spec.get("subtitle").and_then(|v|v.as_str()).unwrap_or("").to_string();
+ notify_native(app,title,body)
+}
+
+/// Linux has no taskbar to restore: this legacy frontend action simply exits Lucent.
+#[tauri::command]
+pub fn restore_taskbar_and_quit(app:tauri::AppHandle){
+ app.exit(0);
+}
