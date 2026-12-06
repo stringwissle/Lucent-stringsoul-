@@ -127,3 +127,12 @@ pub fn search_installed_apps(query: String) -> Vec<super::apps::AppHit> {
 pub fn launch_app(path: String) -> Result<(), String> {
     super::apps::launch_app(&path)
 }
+
+
+/// Frontend-compatible window activation. Linux uses the window manager's EWMH
+/// activation request; Windows-only Genie animation metadata has no Linux analogue.
+#[tauri::command]
+pub fn activate_window(hwnd: u32, icon: Option<[i32; 4]>) -> Result<(), String> {
+    let _ = icon;
+    super::windows::activate_window(hwnd)
+}
