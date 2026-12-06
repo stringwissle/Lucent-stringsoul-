@@ -44,6 +44,10 @@ pub fn get_settings(state: tauri::State<'_, crate::AppState>) -> crate::storage:
 #[tauri::command]
 pub fn update_settings(state: tauri::State<'_, crate::AppState>, mut settings: crate::storage::settings::Settings) -> Result<crate::storage::settings::Settings, String> {
     settings.cap_custom_css();
+    // Never apply Windows taskbar ownership or global Win-key interception on Linux.
+    settings.taskbar_mode = "native".into();
+    settings.win_key_menu = false;
+    settings.win_key_search = false;
     let launch_changed = state.settings.read().launch_at_login != settings.launch_at_login;
     settings.save(&state.db).map_err(|e| e.to_string())?;
     if launch_changed {

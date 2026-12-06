@@ -296,6 +296,16 @@ fn default_launch_at_login() -> bool { true }
 fn default_launch_at_login() -> bool { false }
 
 #[cfg(target_os = "windows")]
+fn default_taskbar_mode() -> &'static str { "completely_hidden" }
+#[cfg(target_os = "linux")]
+fn default_taskbar_mode() -> &'static str { "native" }
+
+#[cfg(target_os = "windows")]
+fn default_win_key_menu() -> bool { true }
+#[cfg(target_os = "linux")]
+fn default_win_key_menu() -> bool { false }
+
+#[cfg(target_os = "windows")]
 fn default_eco_mode() -> bool { crate::win32::os::low_end_pc() }
 #[cfg(target_os = "linux")]
 fn default_eco_mode() -> bool { false }
@@ -308,7 +318,7 @@ impl Default for Settings {
             position: "bottom".into(),
             monitor: None,
             monitor_pinned: false,
-            taskbar_mode: "completely_hidden".into(),
+            taskbar_mode: default_taskbar_mode().into(),
             hide_on_fullscreen: true,
             desktop_only: false,
             fullscreen_dwell_reveal: false,
@@ -338,7 +348,7 @@ impl Default for Settings {
             apps_max: 0,
             app_volume_step: 5,
             win_key_search: false,
-            win_key_menu: true, // on by default (also for WinGlass users, whose settings never had the key)
+            win_key_menu: default_win_key_menu(), // Windows-only hotkey; disabled on Linux.
             search_hotkey: false,
             window_overlap: "float".into(),
             dock_offset: DEFAULT_DOCK_OFFSET,
@@ -436,9 +446,16 @@ impl Settings {
             settings.has_completed_setup = true;
         }
         if stored < 8 {
-            // Revision 8: the Windows taskbar is hidden for everyone once (Lucent 2.0.2), whatever was picked before.
-            // A choice made after that, the emergency hotkey included, is kept.
-            settings.taskbar_mode = "completely_hidden".into();
+            // Revision 8: the Windows taskbar is hidden for everyone once (Lucent 2.0.2).
+            #[cfg(target_os = "windows")]
+            { settings.taskbar_mode = "completely_hidden".into(); }
+        }
+        // Linux never takes ownership of Cinnamon's panel or the desktop's Super-key menu.
+        #[cfg(target_os = "linux")]
+        {
+            settings.taskbar_mode = "native".into();
+            settings.win_key_menu = false;
+            settings.win_key_search = false;
         }
         settings.glass_frost_level = if settings.glass_frost_level.is_finite() { settings.glass_frost_level.clamp(0.0, 1.0) } else { DEFAULT_FROST_LEVEL };
         settings.dock_radius = if settings.dock_radius.is_finite() { settings.dock_radius.clamp(8.0, 34.0) } else { 22.0 };
@@ -548,16 +565,28 @@ mod tests {
     }
 
     #[test]
-    fn first_launch_is_french_lucent_beige_with_hidden_taskbar() {
+    fn first_launch_has_platform_safe_defaults() {
         let s = Settings::default();
         assert_eq!(s.language, "fr");
         assert_eq!(s.theme, "beige");
-        assert!(s.win_key_menu);
-        assert!(Settings::parse(r#"{"theme":"black"}"#).0.win_key_menu, "a WinGlass settings file without the key gets it on");
         assert_eq!(s.glass_frost_level, DEFAULT_FROST_LEVEL);
-        assert!(s.launch_at_login);
-        assert_eq!(s.taskbar_mode, "completely_hidden");
         assert_eq!(s.position, "bottom");
+        #[cfg(target_os = "windows")]
+        {
+            assert!(s.win_key_menu);
+            assert!(Settings::parse(r#"{"theme":"black"}"#).0.win_key_menu, "a WinGlass settings file without the key gets it on");
+            assert!(s.launch_at_login);
+            assert_eq!(s.taskbar_mode, "completely_hidden");
+        }
+        #[cfg(target_os = "linux")]
+        {
+            assert!(!s.win_key_menu);
+            assert!(!s.launch_at_login);
+            assert_eq!(s.taskbar_mode, "native");
+            let imported = Settings::parse(r#"{"schema":7,"taskbarMode":"completely_hidden","winKeyMenu":true}"#).0;
+            assert_eq!(imported.taskbar_mode, "native");
+            assert!(!imported.win_key_menu);
+        }
     }
 
     #[test]
