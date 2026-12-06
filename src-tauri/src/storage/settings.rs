@@ -600,19 +600,30 @@ mod tests {
     }
 
     #[test]
-    fn old_auto_hide_default_migrates_to_completely_hidden_once() {
+    fn taskbar_migration_respects_the_native_platform() {
         let (s, changed) = Settings::parse(r#"{"theme":"liquid-glass","taskbarMode":"auto_hide"}"#);
         assert!(changed);
-        assert_eq!(s.taskbar_mode, "completely_hidden");
-        // Revision 8 hides it for everyone once, an older "native" included.
-        let (s, _) = Settings::parse(r#"{"schema":7,"taskbarMode":"native"}"#);
-        assert_eq!(s.taskbar_mode, "completely_hidden");
-        // A current document keeps whatever the user picked, auto-hide and native (emergency hotkey) included.
-        for mode in ["auto_hide", "native"] {
-            let current = serde_json::to_string(&Settings { taskbar_mode: mode.into(), ..Settings::default() }).unwrap();
-            let (s, changed) = Settings::parse(&current);
-            assert!(!changed);
-            assert_eq!(s.taskbar_mode, mode);
+        let (old_native, _) = Settings::parse(r#"{"schema":7,"taskbarMode":"native"}"#);
+        #[cfg(target_os = "windows")]
+        {
+            assert_eq!(s.taskbar_mode, "completely_hidden");
+            assert_eq!(old_native.taskbar_mode, "completely_hidden");
+            for mode in ["auto_hide", "native"] {
+                let current = serde_json::to_string(&Settings { taskbar_mode: mode.into(), ..Settings::default() }).unwrap();
+                let (parsed, changed) = Settings::parse(&current);
+                assert!(!changed);
+                assert_eq!(parsed.taskbar_mode, mode);
+            }
+        }
+        #[cfg(target_os = "linux")]
+        {
+            assert_eq!(s.taskbar_mode, "native");
+            assert_eq!(old_native.taskbar_mode, "native");
+            for mode in ["auto_hide", "completely_hidden", "native"] {
+                let current = serde_json::to_string(&Settings { taskbar_mode: mode.into(), ..Settings::default() }).unwrap();
+                let (parsed, _) = Settings::parse(&current);
+                assert_eq!(parsed.taskbar_mode, "native");
+            }
         }
     }
 
