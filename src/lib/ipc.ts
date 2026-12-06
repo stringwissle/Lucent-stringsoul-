@@ -49,6 +49,13 @@ export const isExtraDock = new URLSearchParams(window.location.search).has("extr
 
 export type HitRect = [number, number, number, number];
 
+export interface LinuxWindowInfo {
+  id: number;
+  title: string;
+  processId: number | null;
+  active: boolean;
+}
+
 export const ipc = {
   getSettings: () => invoke<Settings>("get_settings"),
   updateSettings: (settings: Settings) => invoke<Settings>("update_settings", { settings }),
@@ -91,6 +98,7 @@ export const ipc = {
   /** The Start menu card's rect (CSS px) while open, null once closed: the desktop behind it is captured. */
   setMenuBackdrop: (rect: [number, number, number, number] | null) => invoke<void>("set_menu_backdrop", { rect, cssWidth: window.innerWidth }),
 
+  linuxListWindows: () => invoke<LinuxWindowInfo[]>("linux_list_windows"),
   listApps: () => invoke<AppEntry[]>("list_apps"),
   getAppIcon: (key: string) => invoke<string | null>("get_app_icon", { key }),
   /** `icon`: the dock icon's screen rect [l, t, r, b] in physical px, for the genie minimize / restore. */

@@ -1,0 +1,52 @@
+import { Monitor, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { errorMessage, ipc, type LinuxWindowInfo } from "../lib/ipc";
+import type { WidgetProps } from "../types/lucent";
+
+/** Linux-native running-window strip using X11/EWMH window-manager requests. */
+export function LinuxRunningApps(_props: WidgetProps) {
+  const [windows, setWindows] = useState<LinuxWindowInfo[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const refresh = useCallback(async () => {
+    try {
+      const next = await ipc.linuxListWindows();
+      setWindows(next.filter((item) => item.title.trim().length > 0 && !/^Lucent(?: StringSoul)?$/i.test(item.title)));
+      setError(null);
+    } catch (reason) {
+      setError(errorMessage(reason));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 2500);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  return (
+    <div className="flex max-w-[min(70vw,560px)] items-center gap-1.5 overflow-x-auto px-1 py-1" data-no-drag>
+      {windows.length === 0 && !error && (
+        <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs opacity-60">
+          <Monitor size={15} /> No other application windows
+        </div>
+      )}
+      {windows.map((item) => (
+        <div key={item.id} className="group flex max-w-[190px] shrink-0 items-center gap-1 rounded-xl px-2 py-1.5"
+          style={{ background: item.active ? "rgb(128 128 128 / 0.22)" : "rgb(128 128 128 / 0.10)" }}>
+          <button type="button" className="flex min-w-0 items-center gap-2 text-left text-xs"
+            title={item.title} aria-label={`Focus ${item.title}`}
+            onClick={() => void ipc.activateWindow(item.id).catch((reason) => setError(errorMessage(reason)))}>
+            <Monitor size={15} className="shrink-0 opacity-70" />
+            <span className="truncate">{item.title}</span>
+          </button>
+          <button type="button" className="rounded-md p-1 opacity-50 hover:bg-white/15 hover:opacity-100"
+            title={`Close ${item.title}`} aria-label={`Close ${item.title}`}
+            onClick={() => void ipc.closeAppWindow(item.id).then(refresh).catch((reason) => setError(errorMessage(reason)))}>
+            <X size={12} />
+          </button>
+        </div>
+      ))}
+      {error && <span role="status" className="max-w-[220px] truncate px-2 text-[10px]" style={{ color: "var(--lb-red)" }}>{error}</span>}
+    </div>
+  );
+}

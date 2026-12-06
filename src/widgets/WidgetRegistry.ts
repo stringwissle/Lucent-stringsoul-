@@ -54,6 +54,7 @@ import { CalendarWidget } from "./CalendarWidget";
 import { ApiCounterWidget, GithubWidget, LeetcodeWidget } from "./DevWidgets";
 import { MediaController } from "./MediaController";
 import { PinnedRunningApps } from "./PinnedRunningApps";
+import { LinuxRunningApps } from "./LinuxRunningApps";
 import { DataFastWidget, DodoWidget, PolarWidget, StripeWidget } from "./RevenueWidgets";
 import { ScreenTimeWidget } from "./ScreenTimeWidget";
 import { GmailWidget, InstagramWidget, TikTokWidget, XWidget, YouTubeWidget } from "./SocialMailWidgets";
@@ -131,7 +132,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
 };
 
 const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
-  { id: "apps", name: "Pinned & Running Apps", description: "Taskbar pins and open windows with focus dots", category: "Apps", sizes: ["auto"], defaultSize: "auto", icon: AppWindow, keywords: ["taskbar", "windows", "launcher", "pinned"], component: PinnedRunningApps },
+  { id: "apps", name: "Pinned & Running Apps", description: "Taskbar pins and open windows with focus dots", category: "Apps", sizes: ["auto"], defaultSize: "auto", icon: AppWindow, keywords: ["taskbar", "windows", "launcher", "pinned"], component: IS_LINUX ? LinuxRunningApps : PinnedRunningApps },
 
   { id: "claude", name: "Claude", description: "Session, weekly and Opus usage limits", category: "AI", sizes: S123, defaultSize: "2x1", icon: Sparkles, keywords: ["anthropic", "limits", "usage", "opus"], providerId: "claude", component: ClaudeWidget },
   { id: "chatgpt", name: "ChatGPT", description: "5-hour and weekly Codex/ChatGPT limits", category: "AI", sizes: S123, defaultSize: "2x1", icon: Bot, keywords: ["openai", "codex", "gpt", "usage"], providerId: "chatgpt", component: ChatGptWidget },
@@ -196,7 +197,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "shelf", name: "File Shelf", description: "Drop files on it to keep them at hand, copy them out to paste anywhere", category: "Productivity", sizes: S12, defaultSize: "1x1", icon: Inbox, keywords: ["étagère", "drop", "glisser", "files", "fichiers", "yoink", "dropover"], component: ShelfWidget },
 ];
 
-const LINUX_WIDGETS = new Set(["media","volume","clock","pomodoro","stopwatch","notes","todos","world-clocks"]);
+const LINUX_WIDGETS = new Set(["apps","media","volume","clock","pomodoro","stopwatch","notes","todos","world-clocks"]);
 export const WIDGETS: WidgetDefinition[] = BASE_WIDGETS
   .filter((w) => !IS_LINUX || LINUX_WIDGETS.has(w.id))
   .map((w) => ({ ...w, capabilities: CAPABILITIES[w.id] ?? [] }));
@@ -242,6 +243,7 @@ export function newInstance(widgetId: string, span?: Span): LayoutItem {
 
 export const DEFAULT_LAYOUT: LayoutItem[] = IS_LINUX
   ? [
+      { instanceId: "apps-default", widgetId: "apps", span: "auto" },
       { instanceId: "media-default", widgetId: "media", span: "2x1" },
       { instanceId: "volume-default", widgetId: "volume", span: "1x1" },
       { instanceId: "clock-default", widgetId: "clock", span: "1x1" },
