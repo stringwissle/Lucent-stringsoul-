@@ -105,6 +105,49 @@ pub fn activate_window(window: u32) -> Result<(), String> {
     )
 }
 
+/// Minimize or toggle maximization using the X11 window manager.
+pub fn app_window_command(window: u32, action: &str) -> Result<(), String> {
+    let (connection, screen_number) =
+        x11rb::connect(None).map_err(|e| format!("connect to X11 display: {e}"))?;
+    match action {
+        "minimize" => {
+            connection.iconify_window(window, screen_number as u32)
+                .map_err(|e| format!("request X11 window minimization: {e}"))?
+                .check()
+                .map_err(|e| format!("window manager rejected minimization: {e}"))?;
+            connection.flush().map_err(|e| format!("flush X11 request: {e}"))
+        }
+        "maximize" => {
+            let state = atom(&connection, b"_NET_WM_STATE")?;
+            let vertical = atom(&connection, b"_NET_WM_STATE_MAXIMIZED_VERT")?;
+            let horizontal = atom(&connection, b"_NET_WM_STATE_MAXIMIZED_HORZ")?;
+            let current = connection.get_property(false, window, state, AtomEnum::ATOM, 0, 64)
+                .map_err(|e| format!("read X11 window state: {e}"))?
+                .reply()
+                .map_err(|e| format!("read X11 window state: {e}"))?
+                .value32()
+                .map(|v| v.collect::<Vec<_>>())
+                .unwrap_or_default();
+            let maximized = current.contains(&vertical) && current.contains(&horizontal);
+            let root = connection.setup().roots.get(screen_number)
+                .ok_or_else(|| "X11 screen index is unavailable".to_string())?.root;
+            let message = atom(&connection, b"_NET_WM_STATE")?;
+            let event = ClientMessageEvent::new(
+                32, window, message,
+                [if maximized { 0 } else { 1 }, vertical, horizontal, 1, 0],
+            );
+            connection.send_event(
+                false, root,
+                EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+                event,
+            ).map_err(|e| format!("send X11 maximize request: {e}"))?
+                .check().map_err(|e| format!("window manager rejected maximize request: {e}"))?;
+            connection.flush().map_err(|e| format!("flush X11 request: {e}"))
+        }
+        _ => Err(format!("unsupported Linux window action: {action}")),
+    }
+}
+
 /// Ask the window manager to close a window gracefully (not force-kill its process).
 pub fn request_close_window(window: u32) -> Result<(), String> {
     send_ewmh_request(

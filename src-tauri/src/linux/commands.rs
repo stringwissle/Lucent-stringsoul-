@@ -136,3 +136,16 @@ pub fn activate_window(hwnd: u32, icon: Option<[i32; 4]>) -> Result<(), String> 
     let _ = icon;
     super::windows::activate_window(hwnd)
 }
+
+
+/// Linux equivalent of the shared minimize/maximize command, delegated to EWMH.
+#[tauri::command]
+pub fn app_window_command(hwnd: u32, action: String) -> Result<(), String> {
+    super::windows::app_window_command(hwnd, &action)
+}
+
+/// Gracefully request closure through the X11 window manager.
+#[tauri::command]
+pub fn close_app_window(hwnd: u32) -> Result<(), String> {
+    super::windows::request_close_window(hwnd)
+}

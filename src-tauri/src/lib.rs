@@ -47,6 +47,7 @@ pub fn run() {
             linux::commands::get_layout, linux::commands::save_layout,
             linux::commands::search_installed_apps, linux::commands::launch_app,
             linux::commands::activate_window,
+            linux::commands::app_window_command, linux::commands::close_app_window,
         ])
         .build(tauri::generate_context!())
         .expect("build Lucent Linux application");
