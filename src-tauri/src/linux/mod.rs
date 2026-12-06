@@ -105,7 +105,7 @@ pub fn host_snapshot() -> Result<HostSnapshot, String> {
 mod host_snapshot_tests {
     use super::*;
     #[test] fn parses_os_release_values() {
-        let input = "NAME=Mint\nPRETTY_NAME=\\\"Linux Mint 22.2 Zara\\\"\n";
+        let input = "NAME=Mint\nPRETTY_NAME=\"Linux Mint 22.2 Zara\"\n";
         assert_eq!(os_release_value(input, "PRETTY_NAME").as_deref(), Some("Linux Mint 22.2 Zara"));
     }
     #[test] fn parses_memory_values_in_kib() {
