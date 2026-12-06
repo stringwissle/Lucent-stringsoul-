@@ -36,9 +36,6 @@ pub struct AppState { pub db: Db, pub settings: RwLock<Settings> }
 pub fn run() {
     let db = Db::open().expect("open Lucent SQLite database");
     let settings = Settings::load(&db);
-    if settings.launch_at_login && !linux::is_build_output(&std::env::current_exe().unwrap_or_default()) {
-        let _ = linux::set_launch_at_login(true);
-    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .manage(AppState { db, settings: RwLock::new(settings) })

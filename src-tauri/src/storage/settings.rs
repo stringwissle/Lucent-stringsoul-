@@ -291,6 +291,11 @@ impl Default for WorldClock {
 }
 
 #[cfg(target_os = "windows")]
+fn default_launch_at_login() -> bool { true }
+#[cfg(target_os = "linux")]
+fn default_launch_at_login() -> bool { false }
+
+#[cfg(target_os = "windows")]
 fn default_eco_mode() -> bool { crate::win32::os::low_end_pc() }
 #[cfg(target_os = "linux")]
 fn default_eco_mode() -> bool { false }
@@ -318,7 +323,7 @@ impl Default for Settings {
             simulation: false,
             do_not_disturb: false,
             // « Lancer au démarrage de Windows » is on for a fresh install.
-            launch_at_login: true,
+            launch_at_login: default_launch_at_login(),
             eco_mode: default_eco_mode(),
             accent: "#0A84FF".into(),
             language: "fr".into(),

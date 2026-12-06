@@ -44,7 +44,11 @@ pub fn get_settings(state: tauri::State<'_, crate::AppState>) -> crate::storage:
 #[tauri::command]
 pub fn update_settings(state: tauri::State<'_, crate::AppState>, mut settings: crate::storage::settings::Settings) -> Result<crate::storage::settings::Settings, String> {
     settings.cap_custom_css();
+    let launch_changed = state.settings.read().launch_at_login != settings.launch_at_login;
     settings.save(&state.db).map_err(|e| e.to_string())?;
+    if launch_changed {
+        super::set_launch_at_login(settings.launch_at_login)?;
+    }
     *state.settings.write() = settings.clone();
     Ok(settings)
 }
