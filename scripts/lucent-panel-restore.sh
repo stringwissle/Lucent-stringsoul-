@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-state_home="\${XDG_STATE_HOME:-$HOME/.local/state}"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 journal="$state_home/lucent-stringsoul/cinnamon-panel-changes.tsv"
 if [[ ! -f "$journal" ]]; then echo "No Lucent panel recovery journal found; nothing to restore."; exit 0; fi
 command -v gsettings >/dev/null || { echo "gsettings is required." >&2; exit 1; }
