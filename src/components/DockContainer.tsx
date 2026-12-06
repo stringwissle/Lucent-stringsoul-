@@ -587,7 +587,7 @@ export function DockContainer() {
           onSelect: () => void patchSettings((s) => ({ ...s, language: l.id })),
         })),
       },
-      { id: "automations", label: t("menu.automations"), icon: Zap, onSelect: () => openSettings("automations") },
+      ...(!IS_LINUX ? [{ id: "automations", label: t("menu.automations"), icon: Zap, onSelect: () => openSettings("automations") }] : []),
       { id: "settings", label: t("menu.settings"), icon: SettingsIcon, onSelect: () => openSettings("general") },
       // The snapshot is taken now, before Settings opens over the dock's state.
       { id: "report", label: t("report.title"), icon: Bug, onSelect: () => void ipc.openBugReport() },
