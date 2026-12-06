@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-state_home="\${XDG_STATE_HOME:-$HOME/.local/state}"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 state_dir="$state_home/lucent-stringsoul"
 journal="$state_dir/cinnamon-panel-changes.tsv"
 mkdir -p "$state_dir"
