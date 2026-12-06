@@ -42,18 +42,21 @@ pub fn linux_process_snapshot(limit: Option<usize>) -> Result<Vec<processes::Pro
 pub fn get_settings(state: tauri::State<'_, crate::AppState>) -> crate::storage::settings::Settings { state.settings.read().clone() }
 
 #[tauri::command]
-pub fn update_settings(state: tauri::State<'_, crate::AppState>, mut settings: crate::storage::settings::Settings) -> Result<crate::storage::settings::Settings, String> {
+pub fn update_settings(app:tauri::AppHandle,state: tauri::State<'_, crate::AppState>, mut settings: crate::storage::settings::Settings) -> Result<crate::storage::settings::Settings, String> {
+    use tauri::Manager;
     settings.cap_custom_css();
-    // Never apply Windows taskbar ownership or global Win-key interception on Linux.
     settings.taskbar_mode = "native".into();
     settings.win_key_menu = false;
     settings.win_key_search = false;
-    let launch_changed = state.settings.read().launch_at_login != settings.launch_at_login;
+    let previous=state.settings.read().clone();
+    let launch_changed = previous.launch_at_login != settings.launch_at_login;
+    let geometry_changed=previous.position!=settings.position || previous.full_width!=settings.full_width || previous.dock_offset!=settings.dock_offset;
     settings.save(&state.db).map_err(|e| e.to_string())?;
-    if launch_changed {
-        super::set_launch_at_login(settings.launch_at_login)?;
-    }
+    if launch_changed { super::set_launch_at_login(settings.launch_at_login)?; }
     *state.settings.write() = settings.clone();
+    if geometry_changed {
+        if let Some(window)=app.get_webview_window("dock"){ position_dock_window(&window,&settings)?; }
+    }
     Ok(settings)
 }
 #[tauri::command]
@@ -194,12 +197,10 @@ pub fn media_open_source() -> Result<String,String> {
 }
 
 
-/// Reveal the hidden dock after its webview has initialized.
-#[tauri::command]
-pub fn overlay_ready(window:tauri::WebviewWindow,state:tauri::State<'_,crate::AppState>)->Result<(),String>{
- let settings=state.settings.read().clone();
- if let Some(monitor)=window.current_monitor().map_err(|e|format!("read current monitor: {e}"))?
-  .or(window.primary_monitor().map_err(|e|format!("read primary monitor: {e}"))?){
+fn position_dock_window(window:&tauri::WebviewWindow,settings:&crate::storage::settings::Settings)->Result<(),String>{
+ let monitor=window.current_monitor().map_err(|e|format!("read current monitor: {e}"))?
+  .or(window.primary_monitor().map_err(|e|format!("read primary monitor: {e}"))?);
+ if let Some(monitor)=monitor{
   let scale=monitor.scale_factor().max(0.5);
   let screen=*monitor.size();
   let origin=*monitor.position();
@@ -210,23 +211,47 @@ pub fn overlay_ready(window:tauri::WebviewWindow,state:tauri::State<'_,crate::Ap
   let logical_height=desired_height.min(screen.height as f64/scale);
   let width=(logical_width*scale).round().max(1.0) as u32;
   let height=(logical_height*scale).round().max(1.0) as u32;
-  window.set_size(tauri::LogicalSize::new(logical_width,logical_height))
-   .map_err(|e|format!("size Lucent dock: {e}"))?;
+  window.set_size(tauri::LogicalSize::new(logical_width,logical_height)).map_err(|e|e.to_string())?;
   let offset=(settings.dock_offset.max(0.0)*scale).round() as i32;
-  let x=match settings.position.as_str(){
-   "left"=>origin.x+offset,
-   "right"=>origin.x+screen.width as i32-width as i32-offset,
-   _=>origin.x+(screen.width as i32-width as i32)/2,
-  };
-  let y=match settings.position.as_str(){
-   "top"=>origin.y+offset,
-   "bottom"=>origin.y+screen.height as i32-height as i32-offset,
-   _=>origin.y+(screen.height as i32-height as i32)/2,
-  };
-  window.set_position(tauri::PhysicalPosition::new(x,y))
-   .map_err(|e|format!("position Lucent dock: {e}"))?;
+  let x=match settings.position.as_str(){"left"=>origin.x+offset,"right"=>origin.x+screen.width as i32-width as i32-offset,_=>origin.x+(screen.width as i32-width as i32)/2};
+  let y=match settings.position.as_str(){"top"=>origin.y+offset,"bottom"=>origin.y+screen.height as i32-height as i32-offset,_=>origin.y+(screen.height as i32-height as i32)/2};
+  window.set_position(tauri::PhysicalPosition::new(x,y)).map_err(|e|e.to_string())?;
  }
+ Ok(())
+}
+
+/// Reveal and position the dock after its webview has initialized.
+#[tauri::command]
+pub fn overlay_ready(window:tauri::WebviewWindow,state:tauri::State<'_,crate::AppState>)->Result<(),String>{
+ let settings=state.settings.read().clone();
+ position_dock_window(&window,&settings)?;
  window.show().map_err(|e|format!("show Lucent dock: {e}"))
+}
+
+/// Change the dock edge without modifying Cinnamon panel settings.
+#[tauri::command]
+pub fn set_dock_position(app:tauri::AppHandle,state:tauri::State<'_,crate::AppState>,position:String)->Result<(),String>{
+ use tauri::{Emitter,Manager};
+ if !matches!(position.as_str(),"bottom"|"top"|"left"|"right"){return Err(format!("invalid dock position: {position}"));}
+ let mut settings=state.settings.read().clone();
+ settings.position=position.clone();
+ settings.save(&state.db).map_err(|e|e.to_string())?;
+ *state.settings.write()=settings.clone();
+ if let Some(window)=app.get_webview_window("dock"){position_dock_window(&window,&settings)?;}
+ app.emit("dock:position-changed",position).map_err(|e|e.to_string())?;
+ app.emit("settings:changed",settings).map_err(|e|e.to_string())
+}
+
+/// Snap to the upper or lower edge according to the current X11 pointer location.
+#[tauri::command]
+pub fn snap_dock_to_cursor(app:tauri::AppHandle,state:tauri::State<'_,crate::AppState>)->Result<String,String>{
+ use x11rb::{connection::Connection,protocol::xproto::ConnectionExt};
+ let (connection,screen_index)=x11rb::connect(None).map_err(|e|format!("connect to X11: {e}"))?;
+ let screen=connection.setup().roots.get(screen_index).ok_or("X11 screen unavailable")?;
+ let pointer=connection.query_pointer(screen.root).map_err(|e|e.to_string())?.reply().map_err(|e|e.to_string())?;
+ let position=if pointer.root_y<(screen.height_in_pixels/2) as i16{"top"}else{"bottom"};
+ set_dock_position(app,state,position.to_string())?;
+ Ok(position.into())
 }
 
 /// Create a user-facing auxiliary Lucent window. Only known labels are accepted.
