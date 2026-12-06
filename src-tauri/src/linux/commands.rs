@@ -450,3 +450,33 @@ pub fn push_toast(app:tauri::AppHandle,spec:serde_json::Value)->Result<(),String
 pub fn restore_taskbar_and_quit(app:tauri::AppHandle){
  app.exit(0);
 }
+
+
+fn gio_open(target:&str)->Result<(),String>{
+ let output=std::process::Command::new("gio").args(["open",target]).output()
+  .map_err(|e|format!("GIO desktop opener is unavailable: {e}"))?;
+ if !output.status.success(){return Err(format!("GIO could not open target: {}",String::from_utf8_lossy(&output.stderr).trim()));}
+ Ok(())
+}
+
+/// Open a web or mail URI with the user's configured Linux desktop application.
+#[tauri::command]
+pub fn open_target(target:String)->Result<(),String>{
+ if !(target.starts_with("https://")||target.starts_with("http://")||target.starts_with("mailto:")){
+  return Err("Only http, https, and mailto targets can be opened externally.".into());
+ }
+ gio_open(&target)
+}
+
+/// Open a local file or directory using the user's XDG default application.
+#[tauri::command]
+pub fn open_path(path:String)->Result<(),String>{
+ let canonical=std::fs::canonicalize(&path).map_err(|e|format!("resolve path: {e}"))?;
+ let target=canonical.to_str().ok_or("path is not valid UTF-8")?;
+ gio_open(target)
+}
+
+#[tauri::command]
+pub fn open_bug_report()->Result<(),String>{
+ open_target("https://github.com/stringwissle/Lucent-stringsoul-/issues".into())
+}
