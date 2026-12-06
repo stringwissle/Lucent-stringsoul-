@@ -8,6 +8,8 @@ mod providers;
 mod storage;
 mod updater;
 mod win32;
+#[cfg(target_os = "linux")]
+mod linux;
 
 use parking_lot::RwLock;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
