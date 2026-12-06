@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Lucent StringSoul",
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "appimage"],
+    "category": "Utility",
+    "shortDescription": "A customizable desktop dock and widget panel",
+    "longDescription": "Lucent StringSoul is a customizable desktop dock and widget panel for Linux."
+  }
+}
