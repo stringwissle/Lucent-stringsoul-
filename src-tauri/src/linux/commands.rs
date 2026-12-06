@@ -192,7 +192,35 @@ pub fn media_open_source() -> Result<String,String> {
 
 /// Reveal the hidden dock after its webview has initialized.
 #[tauri::command]
-pub fn overlay_ready(window:tauri::WebviewWindow)->Result<(),String>{
+pub fn overlay_ready(window:tauri::WebviewWindow,state:tauri::State<'_,crate::AppState>)->Result<(),String>{
+ use tauri::Manager;
+ let settings=state.settings.read().clone();
+ if let Some(monitor)=window.current_monitor().map_err(|e|format!("read current monitor: {e}"))?
+  .or(window.primary_monitor().map_err(|e|format!("read primary monitor: {e}"))?){
+  let scale=monitor.scale_factor().max(0.5);
+  let screen=*monitor.size();
+  let origin=*monitor.position();
+  let full_width=settings.full_width && matches!(settings.position.as_str(),"top"|"bottom");
+  let logical_width=if full_width{screen.width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
+  let logical_height=if matches!(settings.position.as_str(),"left"|"right"){1200.0}else{540.0};
+  let width=(logical_width*scale).round().max(1.0) as u32;
+  let height=(logical_height*scale).round().max(1.0) as u32;
+  window.set_size(tauri::LogicalSize::new(logical_width,logical_height))
+   .map_err(|e|format!("size Lucent dock: {e}"))?;
+  let offset=(settings.dock_offset.max(0.0)*scale).round() as i32;
+  let x=match settings.position.as_str(){
+   "left"=>origin.x+offset,
+   "right"=>origin.x+screen.width as i32-width as i32-offset,
+   _=>origin.x+(screen.width as i32-width as i32)/2,
+  };
+  let y=match settings.position.as_str(){
+   "top"=>origin.y+offset,
+   "bottom"=>origin.y+screen.height as i32-height as i32-offset,
+   _=>origin.y+(screen.height as i32-height as i32)/2,
+  };
+  window.set_position(tauri::PhysicalPosition::new(x,y))
+   .map_err(|e|format!("position Lucent dock: {e}"))?;
+ }
  window.show().map_err(|e|format!("show Lucent dock: {e}"))
 }
 
