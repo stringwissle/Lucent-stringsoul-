@@ -207,35 +207,38 @@ function DockSlide({ s }: { s: Settings }) {
           </button>
         ))}
       </div>
-      {!IS_LINUX && <div className="lgw-choice mt-5 flex items-center gap-4 rounded-[20px] px-4 py-3.5">
-        <div className="min-w-0 flex-1">
-          <div className="text-[13.5px] font-semibold">{t("setup.fullscreen.label")}</div>
-          <div className="mt-0.5 text-[11.5px] lb-muted">{t("setup.fullscreen.hint")}</div>
-        </div>
-        <LiquidGlassToggle
-          size={34}
-          label={t("setup.fullscreen.label")}
-          checked={s.hideOnFullscreen}
-          iconOff={<Gamepad2 strokeWidth={2.6} />}
-          iconOn={<Gamepad2 strokeWidth={2.6} />}
-          onChange={(v) => save((x) => ({ ...x, hideOnFullscreen: v }))}
-        />
-      </div>
-      <div className="lgw-choice mt-3 flex items-center gap-4 rounded-[20px] px-4 py-3.5">
-        <div className="min-w-0 flex-1">
-          <div className="text-[13.5px] font-semibold">{t("settings.winKeyMenu")}</div>
-          <div className="mt-0.5 text-[11.5px] lb-muted">{t("settings.winKeyMenuHint")}</div>
-        </div>}
-
-        <LiquidGlassToggle
-          size={34}
-          label={t("settings.winKeyMenu")}
-          checked={s.winKeyMenu === true}
-          iconOff={<Menu strokeWidth={2.6} />}
-          iconOn={<Menu strokeWidth={2.6} />}
-          onChange={(v) => save((x) => ({ ...x, winKeyMenu: v, winKeySearch: v ? false : x.winKeySearch }))}
-        />
-      </div>
+      {!IS_LINUX && (
+        <>
+          <div className="lgw-choice mt-5 flex items-center gap-4 rounded-[20px] px-4 py-3.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-semibold">{t("setup.fullscreen.label")}</div>
+              <div className="mt-0.5 text-[11.5px] lb-muted">{t("setup.fullscreen.hint")}</div>
+            </div>
+            <LiquidGlassToggle
+              size={34}
+              label={t("setup.fullscreen.label")}
+              checked={s.hideOnFullscreen}
+              iconOff={<Gamepad2 strokeWidth={2.6} />}
+              iconOn={<Gamepad2 strokeWidth={2.6} />}
+              onChange={(v) => save((x) => ({ ...x, hideOnFullscreen: v }))}
+            />
+          </div>
+          <div className="lgw-choice mt-3 flex items-center gap-4 rounded-[20px] px-4 py-3.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-semibold">{t("settings.winKeyMenu")}</div>
+              <div className="mt-0.5 text-[11.5px] lb-muted">{t("settings.winKeyMenuHint")}</div>
+            </div>
+            <LiquidGlassToggle
+              size={34}
+              label={t("settings.winKeyMenu")}
+              checked={s.winKeyMenu === true}
+              iconOff={<Menu strokeWidth={2.6} />}
+              iconOn={<Menu strokeWidth={2.6} />}
+              onChange={(v) => save((x) => ({ ...x, winKeyMenu: v, winKeySearch: v ? false : x.winKeySearch }))}
+            />
+          </div>
+        </>
+      )}
     </>
   );
 }
