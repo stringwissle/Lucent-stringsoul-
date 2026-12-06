@@ -48,6 +48,7 @@ import {
 import type { I18n } from "../i18n";
 import { smartFilter } from "../lib/smartSearch";
 import type { Capability, LayoutItem, Span, WidgetCategory, WidgetDefinition } from "../types/lucent";
+import { IS_LINUX } from "../lib/platform";
 import { ChatGptWidget, ClaudeWidget, DeepSeekWidget, GeminiWidget, GlmWidget, GrokWidget } from "./AiUsageWidgets";
 import { CalendarWidget } from "./CalendarWidget";
 import { ApiCounterWidget, GithubWidget, LeetcodeWidget } from "./DevWidgets";
@@ -195,9 +196,12 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "shelf", name: "File Shelf", description: "Drop files on it to keep them at hand, copy them out to paste anywhere", category: "Productivity", sizes: S12, defaultSize: "1x1", icon: Inbox, keywords: ["étagère", "drop", "glisser", "files", "fichiers", "yoink", "dropover"], component: ShelfWidget },
 ];
 
-export const WIDGETS: WidgetDefinition[] = BASE_WIDGETS.map((w) => ({ ...w, capabilities: CAPABILITIES[w.id] ?? [] }));
+const LINUX_WIDGETS = new Set(["media","volume","clock","pomodoro","stopwatch","notes","todos","world-clocks"]);
+export const WIDGETS: WidgetDefinition[] = BASE_WIDGETS
+  .filter((w) => !IS_LINUX || LINUX_WIDGETS.has(w.id))
+  .map((w) => ({ ...w, capabilities: CAPABILITIES[w.id] ?? [] }));
 
-export const CATEGORIES: WidgetCategory[] = ["Apps", "AI", "Media", "Productivity", "Revenue", "Social", "Developer", "System", "Utilities"];
+export const CATEGORIES: WidgetCategory[] = (["Apps", "AI", "Media", "Productivity", "Revenue", "Social", "Developer", "System", "Utilities"] as WidgetCategory[]).filter((category) => WIDGETS.some((widget) => widget.category === category));
 
 const BY_ID = new Map(WIDGETS.map((w) => [w.id, w]));
 
@@ -236,18 +240,26 @@ export function newInstance(widgetId: string, span?: Span): LayoutItem {
   };
 }
 
-export const DEFAULT_LAYOUT: LayoutItem[] = [
-  { instanceId: "apps-default", widgetId: "apps", span: "auto" },
-  { instanceId: "search-default", widgetId: "search", span: "2x1" },
-  { instanceId: "media-default", widgetId: "media", span: "2x1" },
-  { instanceId: "claude-default", widgetId: "claude", span: "2x1" },
-  { instanceId: "calendar-default", widgetId: "calendar", span: "2x1" },
-  { instanceId: "cpu-default", widgetId: "cpu", span: "1x1" },
-  { instanceId: "weather-default", widgetId: "weather", span: "2x1" },
-  { instanceId: "volume-default", widgetId: "volume", span: "1x1" },
-  { instanceId: "hidden-tray-default", widgetId: "hidden-tray", span: "auto" },
-  { instanceId: "clock-default", widgetId: "clock", span: "1x1" },
-];
+export const DEFAULT_LAYOUT: LayoutItem[] = IS_LINUX
+  ? [
+      { instanceId: "media-default", widgetId: "media", span: "2x1" },
+      { instanceId: "volume-default", widgetId: "volume", span: "1x1" },
+      { instanceId: "clock-default", widgetId: "clock", span: "1x1" },
+      { instanceId: "notes-default", widgetId: "notes", span: "2x1" },
+      { instanceId: "todos-default", widgetId: "todos", span: "2x1" },
+    ]
+  : [
+      { instanceId: "apps-default", widgetId: "apps", span: "auto" },
+      { instanceId: "search-default", widgetId: "search", span: "2x1" },
+      { instanceId: "media-default", widgetId: "media", span: "2x1" },
+      { instanceId: "claude-default", widgetId: "claude", span: "2x1" },
+      { instanceId: "calendar-default", widgetId: "calendar", span: "2x1" },
+      { instanceId: "cpu-default", widgetId: "cpu", span: "1x1" },
+      { instanceId: "weather-default", widgetId: "weather", span: "2x1" },
+      { instanceId: "volume-default", widgetId: "volume", span: "1x1" },
+      { instanceId: "hidden-tray-default", widgetId: "hidden-tray", span: "auto" },
+      { instanceId: "clock-default", widgetId: "clock", span: "1x1" },
+    ];
 
 /** Drop unknown widgets / invalid spans from a stored layout. */
 export function sanitizeLayout(items: LayoutItem[] | null | undefined): LayoutItem[] {

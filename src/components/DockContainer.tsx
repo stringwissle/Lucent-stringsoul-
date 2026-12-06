@@ -23,6 +23,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { LiquidGlassCanvas } from "./LiquidGlassCanvas";
 import { WindowsButton } from "./SystemMenu";
+import { LinuxLauncherButton } from "./LinuxLauncher";
+import { IS_LINUX } from "../lib/platform";
 import { LiveIsland } from "./LiveIsland";
 import { openSettings, WidgetBoundary } from "./ui";
 import { createPortal } from "react-dom";
@@ -712,7 +714,7 @@ export function DockContainer() {
           // nothing of ours is drawn and a maximized browser keeps its video controls.
           style={{ [position]: 0, [INNER_SIDE[position]]: -MAG_HEADROOM }}
         />
-        <WindowsButton />
+        {IS_LINUX ? <LinuxLauncherButton position={position} /> : <WindowsButton />}
         <LiveIsland position={position} />
         <div ref={magLabelRef} className="lb-mag-label" style={position === "bottom" ? { bottom: `calc(100% + ${MAG_HEADROOM}px)` } : { top: `calc(100% + ${MAG_HEADROOM}px)` }} />
         {/* Vertical headroom inside the horizontal scroller so magnified icons are not clipped. */}
