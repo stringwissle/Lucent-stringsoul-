@@ -1,8 +1,8 @@
 # Building on Linux Mint
 
-This port targets Linux Mint 22.2 Cinnamon 6.4.8 on X11.
+The first supported target is Linux Mint 22.2 Cinnamon on an X11 session.
 
-## Native build dependencies
+## Native dependencies
 
 From the repository root:
 
@@ -10,26 +10,34 @@ From the repository root:
 bash scripts/install-linux-deps.sh
 ```
 
-The helper installs the GTK/WebKitGTK and native build packages used by Tauri 2 on Debian/Ubuntu-based systems.
+This installs Tauri's GTK/WebKitGTK build requirements and Linux runtime tools:
+- `playerctl` for MPRIS media sessions over the user's D-Bus session bus
+- `wpctl` for PipeWire master output controls
+- `pactl` as the PulseAudio / PipeWire-Pulse fallback
 
-## Current status
-
-The Linux Tauri bundle overlay is `src-tauri/tauri.linux.conf.json` and selects Debian and AppImage package formats. The native Rust backend migration is incomplete: the current upstream command and window-management layers still call Win32 APIs. Do not run a Linux release build expecting a working application yet.
-
-## Planned build command
-
-Once the Linux backend and command surface have been ported, the intended release build is:
+## Development build
 
 ```bash
-npm install
-npm run tauri -- build --config src-tauri/tauri.linux.conf.json
+npm ci
+npm run tauri -- dev
 ```
 
-The generated .deb should be tested on a clean Linux Mint 22.2 user account before installation is recommended.
+## Release package
 
+```bash
+npm run tauri -- build --config src-tauri/tauri.linux.conf.json --bundles deb
+```
 
-## Current platform split
+The Linux CI workflow performs the frontend production build, Linux Rust check, Rust unit tests and Debian bundle build. A successful CI build verifies compilation and packaging, not live desktop integration.
 
-The Rust crate now selects a platform lifecycle at compile time. Windows-only modules and the original Windows startup path are compiled only for Windows; Linux starts through its own Tauri lifecycle and Linux-native command adapters. Shared SQLite storage and the settings model are reused.
+## Current Linux feature coverage
 
-The initial Linux command surface currently covers host information, X11 screens and windows, process snapshots, settings persistence, notes, and todos. This is a build foundation, not yet feature parity: remaining frontend commands must be migrated into shared contracts or Linux-native providers before the Linux dock can be considered complete.
+The Linux dock uses an XDG/GIO application launcher, an X11/EWMH window backend, PipeWire/PulseAudio master volume, MPRIS media controls, and shared local notes/todos/settings. The default Linux widget layout contains only widgets whose core commands are currently implemented.
+
+The remaining Windows-only widgets are deliberately not offered in the Linux widget picker until their Linux-native providers are implemented. This is not feature parity: network providers, per-app audio, output-device switching, notifications, tray integration, clipboard, brightness, NetworkManager, BlueZ, UDisks2, UPower, virtual desktops, file previews and other OS integrations remain staged work.
+
+## Reversibility and desktop safety
+
+Lucent is a normal user application. It does not replace Cinnamon, X11, the panel, the screensaver, the screen locker, or power management. Panel integration remains opt-in and must use the user-scoped recovery journal. The default install does not change Cinnamon panel settings. The helper script installs explicitly listed native build/runtime dependencies.
+
+The generated .deb still needs a clean-account installation and runtime test on Linux Mint 22.2 before it should be described as production-ready.

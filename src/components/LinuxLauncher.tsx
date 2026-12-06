@@ -1,5 +1,5 @@
 import { Grid2X2, Search, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { errorMessage, ipc } from "../lib/ipc";
 import type { AppHit, DockPosition } from "../types/lucent";
 
@@ -23,7 +23,7 @@ export function LinuxLauncherButton({ position }: { position: DockPosition }) {
     return()=>{alive=false;};
   },[open,query]);
 
-  const popupPosition:React.CSSProperties=position==="bottom"
+  const popupPosition:CSSProperties=position==="bottom"
     ?{bottom:"calc(100% + 12px)",left:0}
     :position==="top"
     ?{top:"calc(100% + 12px)",left:0}
