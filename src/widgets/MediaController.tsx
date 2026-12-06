@@ -1,4 +1,4 @@
-// Windows SMTC "Now Playing": album art, two-line metadata, prev / play-pause / next.
+// Platform media session controller: album art, two-line metadata, prev / play-pause / next.
 // Liner (tryliner.fun) is prioritized by the backend; when it is the source the card shows a
 // subtle "Liner" pill and the artwork focuses the player window (or launches it).
 // With artwork the cover fills the whole tile edge to edge (iOS Now Playing): a 350 ms crossfade +
@@ -16,6 +16,7 @@ import { clamp, formatClock } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
 import { useMedia, useNow, usePreview } from "../lib/hooks";
+import { IS_LINUX } from "../lib/platform";
 import type { AppAudio, MediaState, WidgetProps } from "../types/lucent";
 import { wheelStep } from "./VolumeWidget";
 import { exeKey } from "../lib/dockApps";
