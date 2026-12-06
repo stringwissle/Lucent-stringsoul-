@@ -211,12 +211,16 @@ pub fn open_window(app:tauri::AppHandle,label:String,tab:Option<String>)->Result
  if let Some(existing)=app.get_webview_window(&label){
   existing.show().map_err(|e|format!("show {label} window: {e}"))?;
   existing.set_focus().map_err(|e|format!("focus {label} window: {e}"))?;
+  if let Some(tab)=tab{
+   use tauri::Emitter;
+   app.emit("settings:navigate",tab).map_err(|e|format!("navigate settings: {e}"))?;
+  }
   return Ok(());
  }
  let mut url=format!("index.html?window={label}");
  if let Some(tab)=tab{
-  let encoded=url::form_urlencoded::byte_serialize(tab.as_bytes()).collect::<String>();
-  url.push_str("&tab=");url.push_str(&encoded);
+  let safe=tab.chars().filter(|c|c.is_ascii_alphanumeric()||*c=='-'||*c=='_').collect::<String>();
+  if !safe.is_empty(){url.push_str("&tab=");url.push_str(&safe);}
  }
  let window=tauri::WebviewWindowBuilder::new(&app,&label,tauri::WebviewUrl::App(url.into()))
   .title(title).inner_size(width,height).decorations(false).transparent(true)
