@@ -1784,7 +1784,7 @@ function AdvancedTab({ s }: { s: Settings }) {
           <CommitInput type="number" width={70} value={s.providers.pollMinutes} onCommit={(v) => update((x) => ({ ...x, providers: { ...x.providers, pollMinutes: Math.max(1, Math.min(120, Math.round(Number(v) || 5))) } }))} />
         </Row>
         <Row label={t("settings.storage")} hint={t("settings.storageHint")}>
-          <span className="text-[11.5px] lb-muted">%APPDATA%\lucent\lucent.db</span>
+          <span className="text-[11.5px] lb-muted">{IS_LINUX ? "$XDG_DATA_HOME/lucent-stringsoul/lucent.db" : "%APPDATA%\\lucent\\lucent.db"}</span>
         </Row>
         <Row label={t("settings.glassCapture")} hint={t("settings.glassCaptureHint")}>
           <span className="max-w-[260px] truncate text-[11.5px] lb-muted" title={glass}>{glass || "–"}</span>
@@ -1973,7 +1973,8 @@ export function SettingsModal() {
           <div data-tauri-drag-region className="flex items-center gap-2 px-1 pt-0.5">
             <img src={appIconUrl(settings?.theme)} alt="" width={26} height={26} className="rounded-[7px]" draggable={false} />
             <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Lucent</span>
-            {!IS_LINUX && (            <button
+            {!IS_LINUX && (
+              <button
               type="button"
               onClick={checkUpdate}
               disabled={updateCheck?.checking}
@@ -1984,7 +1985,8 @@ export function SettingsModal() {
               style={{ color: "inherit" }}
             >
               <RefreshCw size={11} strokeWidth={2.4} className={updateCheck?.checking ? "motion-safe:animate-spin" : ""} />
-            </button>)}
+            </button>
+            )}
             {(version || updateCheck) && (
               <span
                 aria-live="polite"
