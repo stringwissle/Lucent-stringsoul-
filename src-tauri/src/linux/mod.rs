@@ -1,6 +1,8 @@
-pub mod windows;
-pub mod processes;
 //! Linux desktop/session helpers. Uses XDG conventions rather than emulating Windows APIs.
+pub mod commands;
+pub mod processes;
+pub mod windows;
+
 use std::path::{Path, PathBuf};
 fn env_path(key: &str) -> Option<PathBuf> { std::env::var_os(key).filter(|v| !v.is_empty()).map(PathBuf::from) }
 pub fn config_home() -> PathBuf { env_path("XDG_CONFIG_HOME").unwrap_or_else(|| env_path("HOME").unwrap_or_else(|| PathBuf::from(".")).join(".config")) }
@@ -57,9 +59,7 @@ pub fn x11_screen_geometries() -> Result<Vec<(u16, u16)>, String> {
     Ok(screens)
 }
 
-
 /// Small, dependency-free Linux host snapshot sourced from procfs/os-release.
-/// Values are read-only and scoped to the current user session.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct HostSnapshot {
     pub os_name: String,
@@ -69,7 +69,6 @@ pub struct HostSnapshot {
     pub memory_available_kib: u64,
     pub memory_used_percent: f64,
 }
-
 fn os_release_value(contents: &str, key: &str) -> Option<String> {
     contents.lines().find_map(|line| {
         let (name, value) = line.split_once('=')?;
@@ -77,7 +76,6 @@ fn os_release_value(contents: &str, key: &str) -> Option<String> {
         Some(value.trim().trim_matches('"').to_string())
     })
 }
-
 fn meminfo_value(contents: &str, key: &str) -> Option<u64> {
     contents.lines().find_map(|line| {
         let (name, rest) = line.split_once(':')?;
@@ -85,19 +83,15 @@ fn meminfo_value(contents: &str, key: &str) -> Option<u64> {
         rest.split_whitespace().next()?.parse().ok()
     })
 }
-
 /// Read basic machine and memory information for the Linux system widget.
 pub fn host_snapshot() -> Result<HostSnapshot, String> {
-    let release = std::fs::read_to_string("/etc/os-release")
-        .map_err(|e| format!("read /etc/os-release: {e}"))?;
-    let memory = std::fs::read_to_string("/proc/meminfo")
-        .map_err(|e| format!("read /proc/meminfo: {e}"))?;
+    let release = std::fs::read_to_string("/etc/os-release").map_err(|e| format!("read /etc/os-release: {e}"))?;
+    let memory = std::fs::read_to_string("/proc/meminfo").map_err(|e| format!("read /proc/meminfo: {e}"))?;
     let total = meminfo_value(&memory, "MemTotal").ok_or("MemTotal missing from /proc/meminfo")?;
     let available = meminfo_value(&memory, "MemAvailable").unwrap_or(0).min(total);
     let used = total.saturating_sub(available);
     let percent = if total == 0 { 0.0 } else { used as f64 * 100.0 / total as f64 };
-    let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease")
-        .unwrap_or_else(|_| "unknown".into()).trim().to_string();
+    let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_else(|_| "unknown".into()).trim().to_string();
     Ok(HostSnapshot {
         os_name: os_release_value(&release, "PRETTY_NAME").unwrap_or_else(|| "Linux".into()),
         kernel,
@@ -107,19 +101,14 @@ pub fn host_snapshot() -> Result<HostSnapshot, String> {
         memory_used_percent: percent,
     })
 }
-
 #[cfg(test)]
 mod host_snapshot_tests {
     use super::*;
-
-    #[test]
-    fn parses_os_release_values() {
-        let input = "NAME=Mint\nPRETTY_NAME=\\"Linux Mint 22.2 Zara\\"\n";
+    #[test] fn parses_os_release_values() {
+        let input = "NAME=Mint\nPRETTY_NAME=\\\"Linux Mint 22.2 Zara\\\"\n";
         assert_eq!(os_release_value(input, "PRETTY_NAME").as_deref(), Some("Linux Mint 22.2 Zara"));
     }
-
-    #[test]
-    fn parses_memory_values_in_kib() {
+    #[test] fn parses_memory_values_in_kib() {
         let input = "MemTotal:       16384000 kB\nMemAvailable:    8192000 kB\n";
         assert_eq!(meminfo_value(input, "MemTotal"), Some(16384000));
         assert_eq!(meminfo_value(input, "MemAvailable"), Some(8192000));
