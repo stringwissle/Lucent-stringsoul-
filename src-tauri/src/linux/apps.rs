@@ -1,6 +1,7 @@
 //! Linux application discovery and launch through the XDG/GIO desktop-entry model.
 //! No Windows Start Menu, registry, shortcut, or shell-command emulation is used.
-use once_cell::sync::Lazy;\nuse base64::Engine as _;
+use once_cell::sync::Lazy;
+use base64::Engine as _;
 use parking_lot::RwLock;
 use serde::Serialize;
 use std::{collections::HashMap, fs, path::{Path, PathBuf}, process::Command, time::{Duration, Instant}};
