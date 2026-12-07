@@ -1,7 +1,13 @@
 //! Linux application discovery and launch through the XDG/GIO desktop-entry model.
 //! No Windows Start Menu, registry, shortcut, or shell-command emulation is used.
+use once_cell::sync::Lazy;
+use parking_lot::RwLock;
 use serde::Serialize;
-use std::{collections::HashMap, fs, path::{Path, PathBuf}, process::Command};
+use std::{collections::HashMap, fs, path::{Path, PathBuf}, process::Command, time::{Duration, Instant}};
+
+/// Desktop entries are expensive to rediscover on every launcher keystroke. Keep a short-lived
+/// process-local catalog; XDG installs/removals appear automatically after the 30-second TTL.
+static APP_CATALOG: Lazy<RwLock<Option<(Instant, Vec<AppHit>)>>> = Lazy::new(|| RwLock::new(None));
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AppHit {
@@ -115,8 +121,7 @@ fn desktop_files(root: &Path, current: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// Read XDG application entries in precedence order (user data before system data).
-pub fn search_installed_apps(query: &str) -> Vec<AppHit> {
-    let needle = query.trim().to_lowercase();
+fn scan_installed_apps() -> Vec<AppHit> {
     let mut seen = std::collections::HashSet::new();
     let mut hits = Vec::new();
     for root in applications_dirs() {
@@ -136,13 +141,31 @@ pub fn search_installed_apps(query: &str) -> Vec<AppHit> {
             }
             let Some(name) = fields.get("Name").filter(|s| !s.trim().is_empty()) else { continue; };
             if !fields.get("Exec").is_some_and(|s| !s.trim().is_empty()) { continue; }
-            if !needle.is_empty() && !name.to_lowercase().contains(&needle) { continue; }
             let folder = fields.get("Categories").and_then(|s| s.split(';').find(|v| !v.is_empty())).map(str::to_string);
             hits.push(AppHit { name: name.clone(), path: path.to_string_lossy().into_owned(), kind: "app", folder, icon: resolve_icon(fields.get("Icon")) });
         }
     }
     hits.sort_by(|a,b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     hits
+}
+
+/// Filter the cached XDG catalog rather than recursively scanning every applications directory
+/// on each character typed into the launcher.
+pub fn search_installed_apps(query: &str) -> Vec<AppHit> {
+    let catalog = APP_CATALOG.read().as_ref()
+        .filter(|(created, _)| created.elapsed() < Duration::from_secs(30))
+        .map(|(_, apps)| apps.clone());
+    let apps = match catalog {
+        Some(apps) => apps,
+        None => {
+            let apps = scan_installed_apps();
+            *APP_CATALOG.write() = Some((Instant::now(), apps.clone()));
+            apps
+        }
+    };
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty() { return apps; }
+    apps.into_iter().filter(|app| app.name.to_lowercase().contains(&needle)).collect()
 }
 
 /// Launch an installed desktop entry with GIO. Passing the path as a distinct argument
