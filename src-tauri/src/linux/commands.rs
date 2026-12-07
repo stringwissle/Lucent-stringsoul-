@@ -452,6 +452,25 @@ pub fn restore_taskbar_and_quit(app:tauri::AppHandle){
 }
 
 
+/// Perform an explicit Linux desktop-session action through Cinnamon or systemd-logind.
+/// This never changes screensaver, lock, blanking, or power-policy preferences.
+#[tauri::command]
+pub fn linux_session_action(action: String) -> Result<(), String> {
+    let (program, args): (&str, &[&str]) = match action.as_str() {
+        "logout" => ("cinnamon-session-quit", &["--logout", "--no-prompt"]),
+        "lock" => ("loginctl", &["lock-session"]),
+        "suspend" => ("loginctl", &["suspend"]),
+        "restart" => ("loginctl", &["reboot"]),
+        "shutdown" => ("loginctl", &["poweroff"]),
+        _ => return Err(format!("unsupported Linux session action: {action}")),
+    };
+    let output = std::process::Command::new(program).args(args).output()
+        .map_err(|e| format!("start {program}: {e}"))?;
+    if output.status.success() { return Ok(()); }
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    Err(if stderr.is_empty() { format!("{program} exited with {}", output.status) } else { stderr })
+}
+
 fn gio_open(target:&str)->Result<(),String>{
  let output=std::process::Command::new("gio").args(["open",target]).output()
   .map_err(|e|format!("GIO desktop opener is unavailable: {e}"))?;
