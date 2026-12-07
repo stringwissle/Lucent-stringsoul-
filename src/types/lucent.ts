@@ -539,12 +539,13 @@ export interface BrightnessDisplay {
 /** Integrated launcher result (Start Menu / Desktop / packaged Store apps / App Paths). */
 export interface AppHit {
   name: string;
-  /** .lnk / .url / .exe / `shell:AppsFolder\<AUMID>`, also the icon key. */
+  /** Desktop-entry path on Linux; launch target on Windows. */
   path: string;
   kind: "shortcut" | "packaged" | "app";
   folder: string | null;
+  /** Absolute XDG icon file resolved by the Linux backend. */
+  icon?: string | null;
 }
-
 export interface AccountStatus {
   provider: "claude" | "chatgpt" | "gemini";
   connected: boolean;
