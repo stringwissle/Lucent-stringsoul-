@@ -49,6 +49,7 @@ pub fn run() {
             linux::commands::get_layout, linux::commands::save_layout,
             linux::commands::search_installed_apps, linux::commands::launch_app,
             linux::commands::linux_pinned_apps, linux::commands::linux_set_app_pinned,
+            linux::commands::linux_session_action,
             linux::commands::activate_window,
             linux::commands::app_window_command, linux::commands::close_app_window,
             linux::commands::audio_state, linux::commands::audio_set_volume, linux::commands::audio_step,
