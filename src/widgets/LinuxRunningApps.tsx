@@ -1,5 +1,4 @@
 import { Monitor, X } from "lucide-react";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
 import { errorMessage, ipc, type LinuxWindowInfo } from "../lib/ipc";
 import type { AppHit, WidgetProps } from "../types/lucent";
@@ -49,7 +48,7 @@ export function LinuxRunningApps(_props: WidgetProps) {
           style={{ background: "rgb(128 128 128 / 0.12)" }}
           onContextMenu={(event) => { event.preventDefault(); unpin(app); }}
           onClick={() => void ipc.launchApp(app.path).catch((reason) => setError(errorMessage(reason)))}>
-          {app.icon ? <img src={convertFileSrc(app.icon)} alt="" className="h-5 w-5 shrink-0 object-contain" draggable={false}/> : <span className="h-5 w-5 shrink-0 rounded-md bg-white/10"/>}
+          {app.icon ? <img src={app.icon} alt="" className="h-5 w-5 shrink-0 object-contain" draggable={false}/> : <span className="h-5 w-5 shrink-0 rounded-md bg-white/10"/>}
           <span className="truncate">{app.name}</span>
         </button>
       ))}
