@@ -556,17 +556,17 @@ mod tests {
     fn dock_offset_and_overlap_are_clamped_and_reserve_needs_a_dock_that_stays() {
         let d = Settings::default();
         assert_eq!((d.dock_offset, d.window_overlap.as_str(), d.search_hotkey), (10.0, "float", false));
-        let (s, _) = Settings::parse(r#"{"schema":8,"dockOffset":99,"windowOverlap":"half","autoHideDock":false}"#);
+        let (s, _) = Settings::parse(r#"{"schema":9,"dockOffset":99,"windowOverlap":"half","autoHideDock":false}"#);
         assert_eq!((s.dock_offset, s.window_overlap.as_str()), (48.0, "float"));
         assert!(!s.reserves_space());
-        let (s, _) = Settings::parse(r#"{"schema":8,"dockOffset":-3,"windowOverlap":"reserve","autoHideDock":false}"#);
+        let (s, _) = Settings::parse(r#"{"schema":9,"dockOffset":-3,"windowOverlap":"reserve","autoHideDock":false}"#);
         assert_eq!(s.dock_offset, 0.0);
         assert!(s.reserves_space());
-        let (s, _) = Settings::parse(r#"{"schema":8,"windowOverlap":"reserve","autoHideDock":true}"#);
+        let (s, _) = Settings::parse(r#"{"schema":9,"windowOverlap":"reserve","autoHideDock":true}"#);
         assert!(!s.reserves_space(), "an auto-hiding dock never keeps a band of the screen");
-        let (s, _) = Settings::parse(r#"{"schema":8,"timeFormat":"24h"}"#);
+        let (s, _) = Settings::parse(r#"{"schema":9,"timeFormat":"24h"}"#);
         assert_eq!(s.time_format, "24h");
-        let (s, _) = Settings::parse(r#"{"schema":8,"timeFormat":"25h"}"#);
+        let (s, _) = Settings::parse(r#"{"schema":9,"timeFormat":"25h"}"#);
         assert_eq!((s.time_format.as_str(), d.time_format.as_str()), ("auto", "auto"));
     }
 
@@ -666,6 +666,15 @@ mod tests {
         assert_eq!((back.language.as_str(), back.glass_frost_level), ("en", 0.75));
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn schema_eight_linux_settings_upgrade_to_full_width_taskbar() {
+        let (settings, changed) = Settings::parse(r#"{"schema":8,"fullWidth":false}"#);
+        assert!(changed);
+        assert!(settings.full_width);
+        assert_eq!(settings.schema, SCHEMA);
+    }
+
     #[test]
     fn frost_presets_become_slider_levels_and_ios_glass_becomes_matte() {
         for (frost, level) in [("subtle", 0.25), ("balanced", DEFAULT_FROST_LEVEL), ("deep", 0.9)] {
@@ -688,11 +697,11 @@ mod tests {
         let (s, _) = Settings::parse(r#"{"schema":5,"glassFrostLevel":0.45}"#);
         assert_eq!(s.glass_frost_level, 0.45);
         // A current document keeps its level (clamped) and theme.
-        let (s, changed) = Settings::parse(r#"{"schema":8,"theme":"white","glassFrostLevel":3.0}"#);
+        let (s, changed) = Settings::parse(r#"{"schema":9,"theme":"white","glassFrostLevel":3.0}"#);
         assert!(!changed);
         assert_eq!((s.theme.as_str(), s.glass_frost_level), ("white", 1.0));
         // The removed Midnight Obsidian theme loads as Obsidian Black.
-        assert_eq!(Settings::parse(r#"{"schema":8,"theme":"midnight"}"#).0.theme, "obsidian");
+        assert_eq!(Settings::parse(r#"{"schema":9,"theme":"midnight"}"#).0.theme, "obsidian");
         assert!(!s.uses_glass_capture());
     }
 
