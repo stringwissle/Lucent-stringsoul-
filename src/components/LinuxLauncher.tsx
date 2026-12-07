@@ -16,13 +16,15 @@ export function LinuxLauncherButton({ position }: { position: DockPosition }) {
   useEffect(()=>{
     if(!open)return;
     let alive=true;
-    setLoading(true);
-    ipc.searchInstalledApps(query).then(result=>{
-      if(!alive)return;
-      setApps(result.slice(0,60));
-      setError(null);
-    }).catch(e=>alive&&setError(errorMessage(e))).finally(()=>alive&&setLoading(false));
-    return()=>{alive=false;};
+    const timer=window.setTimeout(()=>{
+      setLoading(true);
+      ipc.searchInstalledApps(query).then(result=>{
+        if(!alive)return;
+        setApps(result.slice(0,60));
+        setError(null);
+      }).catch(e=>alive&&setError(errorMessage(e))).finally(()=>alive&&setLoading(false));
+    },90);
+    return()=>{alive=false;window.clearTimeout(timer);};
   },[open,query]);
 
   useEffect(()=>{
