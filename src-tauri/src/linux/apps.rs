@@ -9,6 +9,8 @@ pub struct AppHit {
     pub path: String,
     pub kind: &'static str,
     pub folder: Option<String>,
+    /// Resolved absolute icon file from the current XDG icon theme, when available.
+    pub icon: Option<String>,
 }
 
 fn applications_dirs() -> Vec<PathBuf> {
@@ -41,6 +43,52 @@ fn desktop_fields(contents: &str) -> HashMap<String, String> {
         }
     }
     fields
+}
+
+/// Resolve the desktop entry's Icon key to an actual file. Linux desktop entries usually
+/// store a theme name rather than a path, so search user and system XDG icon roots.
+fn resolve_icon(icon: Option<&String>) -> Option<String> {
+    let raw = icon?.trim();
+    if raw.is_empty() { return None; }
+    let direct = Path::new(raw);
+    if direct.is_absolute() && direct.is_file() {
+        return Some(direct.to_string_lossy().into_owned());
+    }
+    let name = Path::new(raw).file_name()?.to_string_lossy().into_owned();
+    let candidates = if Path::new(&name).extension().is_some() {
+        vec![name]
+    } else {
+        ["png", "svg", "xpm", "webp"].into_iter().map(|ext| format!("{name}.{ext}")).collect()
+    };
+    let mut roots = Vec::new();
+    if let Some(home) = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share"))) {
+        roots.push(home.join("icons"));
+    }
+    let data_dirs = std::env::var_os("XDG_DATA_DIRS")
+        .map(|v| std::env::split_paths(&v).collect::<Vec<_>>())
+        .unwrap_or_else(|| vec![PathBuf::from("/usr/local/share"), PathBuf::from("/usr/share")]);
+    roots.extend(data_dirs.into_iter().map(|p| p.join("icons")));
+    let sizes = ["scalable", "256x256", "128x128", "96x96", "64x64", "48x48", "32x32", "24x24", "16x16", "apps"];
+    for root in roots {
+        for size in sizes {
+            for candidate in &candidates {
+                let path = root.join("hicolor").join(size).join("apps").join(candidate);
+                if path.is_file() { return Some(path.to_string_lossy().into_owned()); }
+            }
+        }
+        for candidate in &candidates {
+            let path = root.join("pixmaps").join(candidate);
+            if path.is_file() { return Some(path.to_string_lossy().into_owned()); }
+        }
+    }
+    for root in [PathBuf::from("/usr/share/pixmaps"), PathBuf::from("/usr/local/share/pixmaps")] {
+        for candidate in &candidates {
+            let path = root.join(candidate);
+            if path.is_file() { return Some(path.to_string_lossy().into_owned()); }
+        }
+    }
+    None
 }
 
 fn truthy(fields: &HashMap<String, String>, key: &str) -> bool {
@@ -90,7 +138,7 @@ pub fn search_installed_apps(query: &str) -> Vec<AppHit> {
             if !fields.get("Exec").is_some_and(|s| !s.trim().is_empty()) { continue; }
             if !needle.is_empty() && !name.to_lowercase().contains(&needle) { continue; }
             let folder = fields.get("Categories").and_then(|s| s.split(';').find(|v| !v.is_empty())).map(str::to_string);
-            hits.push(AppHit { name: name.clone(), path: path.to_string_lossy().into_owned(), kind: "app", folder });
+            hits.push(AppHit { name: name.clone(), path: path.to_string_lossy().into_owned(), kind: "app", folder, icon: resolve_icon(fields.get("Icon")) });
         }
     }
     hits.sort_by(|a,b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
