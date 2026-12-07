@@ -1,4 +1,4 @@
-import { Grid2X2, Pin, PinOff, Search, X } from "lucide-react";
+import { Grid2X2, Lock, LogOut, Moon, Pin, PinOff, Power, RotateCcw, Search, X } from "lucide-react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useEffect, useState, type CSSProperties } from "react";
 import { errorMessage, ipc } from "../lib/ipc";
@@ -12,6 +12,7 @@ export function LinuxLauncherButton({ position }: { position: DockPosition }) {
   const [error,setError]=useState<string|null>(null);
   const [loading,setLoading]=useState(false);
   const [pinned,setPinned]=useState<string[]>([]);
+  const [actionBusy,setActionBusy]=useState<string|null>(null);
 
   useEffect(()=>{
     if(!open)return;
@@ -49,6 +50,13 @@ export function LinuxLauncherButton({ position }: { position: DockPosition }) {
 
   const launch=(app:AppHit)=>{
     void ipc.launchApp(app.path).then(()=>setOpen(false)).catch(e=>setError(errorMessage(e)));
+  };
+
+  const sessionAction=(action:"logout"|"lock"|"suspend"|"restart"|"shutdown")=>{
+    const labels={logout:"Log out",lock:"Lock screen",suspend:"Suspend",restart:"Restart",shutdown:"Shut down"};
+    if((action==="restart"||action==="shutdown")&&!window.confirm(labels[action]+" this computer?"))return;
+    setActionBusy(action);
+    void ipc.linuxSessionAction(action).catch(e=>setError(errorMessage(e))).finally(()=>setActionBusy(null));
   };
 
   return <div className="relative z-[80] shrink-0" data-no-drag>
@@ -92,7 +100,17 @@ export function LinuxLauncherButton({ position }: { position: DockPosition }) {
         </div>)}
         {error&&<div role="alert" className="px-2 py-2 text-xs" style={{color:"var(--lb-red)"}}>{error}</div>}
       </div>
-      <div className="mt-2 border-t pt-2 text-[10px] opacity-50" style={{borderColor:"var(--lb-border)"}}>Linux applications · XDG / GIO</div>
+      <div className="mt-2 border-t pt-2" style={{borderColor:"var(--lb-border)"}}>
+        <div className="flex items-center justify-between gap-1">
+          {([{id:"logout",label:"Log out",Icon:LogOut},{id:"lock",label:"Lock",Icon:Lock},{id:"suspend",label:"Sleep",Icon:Moon},{id:"restart",label:"Restart",Icon:RotateCcw},{id:"shutdown",label:"Shut down",Icon:Power}] as const).map(({id,label,Icon})=>
+            <button key={id} type="button" title={label} aria-label={label} disabled={actionBusy!==null}
+              onClick={()=>sessionAction(id)} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] opacity-75 hover:bg-white/10 hover:opacity-100 disabled:opacity-40">
+              <Icon size={17}/><span>{actionBusy===id?"…":label}</span>
+            </button>
+          )}
+        </div>
+        <div className="mt-1 text-center text-[10px] opacity-40">Linux applications · XDG / GIO</div>
+      </div>
     </div>}
   </div>;
 }
