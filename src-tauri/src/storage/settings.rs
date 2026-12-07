@@ -672,7 +672,7 @@ mod tests {
         let (settings, changed) = Settings::parse(r#"{"schema":8,"fullWidth":false}"#);
         assert!(changed);
         assert!(settings.full_width);
-        assert_eq!(settings.schema, SCHEMA);
+        assert_eq!(settings.schema, 9);
     }
 
     #[test]
