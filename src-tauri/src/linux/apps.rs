@@ -1,6 +1,6 @@
 //! Linux application discovery and launch through the XDG/GIO desktop-entry model.
 //! No Windows Start Menu, registry, shortcut, or shell-command emulation is used.
-use once_cell::sync::Lazy;
+use once_cell::sync::Lazy;\nuse base64::Engine as _;
 use parking_lot::RwLock;
 use serde::Serialize;
 use std::{collections::HashMap, fs, path::{Path, PathBuf}, process::Command, time::{Duration, Instant}};
@@ -57,15 +57,10 @@ fn resolve_icon(icon: Option<&String>) -> Option<String> {
     let raw = icon?.trim();
     if raw.is_empty() { return None; }
     let direct = Path::new(raw);
-    if direct.is_absolute() && direct.is_file() {
-        return Some(direct.to_string_lossy().into_owned());
-    }
+    if direct.is_absolute() && direct.is_file() { return Some(direct.to_string_lossy().into_owned()); }
     let name = Path::new(raw).file_name()?.to_string_lossy().into_owned();
-    let candidates = if Path::new(&name).extension().is_some() {
-        vec![name]
-    } else {
-        ["png", "svg", "xpm", "webp"].into_iter().map(|ext| format!("{name}.{ext}")).collect()
-    };
+    let candidates = if Path::new(&name).extension().is_some() { vec![name] }
+        else { ["png", "svg", "xpm", "webp"].into_iter().map(|ext| format!("{name}.{ext}")).collect() };
     let mut roots = Vec::new();
     if let Some(home) = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share"))) {
@@ -77,10 +72,17 @@ fn resolve_icon(icon: Option<&String>) -> Option<String> {
     roots.extend(data_dirs.into_iter().map(|p| p.join("icons")));
     let sizes = ["scalable", "256x256", "128x128", "96x96", "64x64", "48x48", "32x32", "24x24", "16x16", "apps"];
     for root in roots {
-        for size in sizes {
-            for candidate in &candidates {
-                let path = root.join("hicolor").join(size).join("apps").join(candidate);
-                if path.is_file() { return Some(path.to_string_lossy().into_owned()); }
+        let mut themes = vec![root.join("hicolor")];
+        if let Ok(entries) = fs::read_dir(&root) {
+            themes.extend(entries.flatten().map(|entry| entry.path())
+                .filter(|path| path.is_dir() && path.file_name().is_some_and(|n| n != "hicolor")));
+        }
+        for theme in themes {
+            for size in sizes {
+                for candidate in &candidates {
+                    let path = theme.join(size).join("apps").join(candidate);
+                    if path.is_file() { return Some(path.to_string_lossy().into_owned()); }
+                }
             }
         }
         for candidate in &candidates {
@@ -95,6 +97,19 @@ fn resolve_icon(icon: Option<&String>) -> Option<String> {
         }
     }
     None
+}
+
+fn icon_data_uri(path: Option<String>) -> Option<String> {
+    let path = path?;
+    let file = Path::new(&path);
+    let ext = file.extension()?.to_string_lossy().to_ascii_lowercase();
+    let mime = match ext.as_str() {
+        "svg" => "image/svg+xml", "png" => "image/png",
+        "xpm" => "image/x-xpixmap", "webp" => "image/webp", _ => return None,
+    };
+    let bytes = fs::read(file).ok()?;
+    if bytes.is_empty() || bytes.len() > 512 * 1024 { return None; }
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
 fn truthy(fields: &HashMap<String, String>, key: &str) -> bool {
@@ -142,7 +157,7 @@ fn scan_installed_apps() -> Vec<AppHit> {
             let Some(name) = fields.get("Name").filter(|s| !s.trim().is_empty()) else { continue; };
             if !fields.get("Exec").is_some_and(|s| !s.trim().is_empty()) { continue; }
             let folder = fields.get("Categories").and_then(|s| s.split(';').find(|v| !v.is_empty())).map(str::to_string);
-            hits.push(AppHit { name: name.clone(), path: path.to_string_lossy().into_owned(), kind: "app", folder, icon: resolve_icon(fields.get("Icon")) });
+            hits.push(AppHit { name: name.clone(), path: path.to_string_lossy().into_owned(), kind: "app", folder, icon: icon_data_uri(resolve_icon(fields.get("Icon"))) });
         }
     }
     hits.sort_by(|a,b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
