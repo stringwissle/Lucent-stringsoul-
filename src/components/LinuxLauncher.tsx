@@ -1,5 +1,4 @@
 import { Grid2X2, Lock, LogOut, Moon, Pin, PinOff, Power, RotateCcw, Search, X } from "lucide-react";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import { useEffect, useState, type CSSProperties } from "react";
 import { errorMessage, ipc } from "../lib/ipc";
 import type { AppHit, DockPosition } from "../types/lucent";
