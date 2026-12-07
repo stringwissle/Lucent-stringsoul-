@@ -175,7 +175,7 @@ pub const MAX_DOCK_OFFSET: f64 = 48.0;
 pub const MAX_CUSTOM_CSS: usize = 32 * 1024;
 
 /// Current settings document revision.
-pub const SCHEMA: u32 = 8;
+pub const SCHEMA: u32 = 9;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -449,6 +449,12 @@ impl Settings {
             // Revision 8: the Windows taskbar is hidden for everyone once (Lucent 2.0.2).
             #[cfg(target_os = "windows")]
             { settings.taskbar_mode = "completely_hidden".into(); }
+        }
+        if stored < 9 {
+            // Revision 9: Linux's default dock becomes a full-width taskbar overlay.
+            // Existing Linux users receive the intended initial layout; Cinnamon itself is untouched.
+            #[cfg(target_os = "linux")]
+            { settings.full_width = true; }
         }
         // Linux never takes ownership of Cinnamon's panel or the desktop's Super-key menu.
         #[cfg(target_os = "linux")]
