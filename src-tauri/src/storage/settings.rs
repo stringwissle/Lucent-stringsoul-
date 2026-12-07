@@ -352,7 +352,7 @@ impl Default for Settings {
             search_hotkey: false,
             window_overlap: "float".into(),
             dock_offset: DEFAULT_DOCK_OFFSET,
-            full_width: false,
+            full_width: cfg!(target_os = "linux"),
             bar_outline: true,
             time_format: "auto".into(),
             start_button_image_path: None,
