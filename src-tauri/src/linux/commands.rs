@@ -302,38 +302,33 @@ fn position_dock_window(window:&tauri::WebviewWindow,settings:&crate::storage::s
   let scale=monitor.scale_factor().max(0.5);
   let screen=*monitor.size();
   let origin=*monitor.position();
-  // Respect the EWMH work area reserved by Cinnamon and other desktop panels.
-  let (wx,wy,ww,wh)=x11_workarea().unwrap_or((origin.x,origin.y,screen.width,screen.height));
-  let left=wx.max(origin.x);
-  let top=wy.max(origin.y);
-  let right=(wx.saturating_add(ww as i32)).min(origin.x.saturating_add(screen.width as i32));
-  let bottom=(wy.saturating_add(wh as i32)).min(origin.y.saturating_add(screen.height as i32));
-  let work_width=right.saturating_sub(left).max(1) as u32;
-  let work_height=bottom.saturating_sub(top).max(1) as u32;
+  // Use full monitor bounds: Lucent overlays the existing Cinnamon panel while running.
+  // Cinnamon's settings and panel files are never changed; closing Lucent reveals the panel.
+  let screen_width=screen.width.max(1);
+  let screen_height=screen.height.max(1);
   let full_width=settings.full_width && matches!(settings.position.as_str(),"top"|"bottom");
-  let desired_width:f64=if full_width{work_width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
+  let desired_width:f64=if full_width{screen_width as f64/scale}else if matches!(settings.position.as_str(),"left"|"right"){540.0}else{1200.0};
   let desired_height:f64=if matches!(settings.position.as_str(),"left"|"right"){1200.0}else{540.0};
-  let logical_width=desired_width.min(work_width as f64/scale);
-  let logical_height=desired_height.min(work_height as f64/scale);
+  let logical_width=desired_width.min(screen_width as f64/scale);
+  let logical_height=desired_height.min(screen_height as f64/scale);
   let width=(logical_width*scale).round().max(1.0) as u32;
   let height=(logical_height*scale).round().max(1.0) as u32;
   window.set_size(tauri::LogicalSize::new(logical_width,logical_height)).map_err(|e|e.to_string())?;
   let offset=if full_width{0}else{(settings.dock_offset.max(0.0)*scale).round() as i32};
   let x=match settings.position.as_str(){
-   "left"=>left+offset,
-   "right"=>left+work_width as i32-width as i32-offset,
-   _=>left+(work_width as i32-width as i32)/2,
+   "left"=>origin.x+offset,
+   "right"=>origin.x+screen_width as i32-width as i32-offset,
+   _=>origin.x+(screen_width as i32-width as i32)/2,
   };
   let y=match settings.position.as_str(){
-   "top"=>top+offset,
-   "bottom"=>top+work_height as i32-height as i32-offset,
-   _=>top+(work_height as i32-height as i32)/2,
+   "top"=>origin.y+offset,
+   "bottom"=>origin.y+screen_height as i32-height as i32-offset,
+   _=>origin.y+(screen_height as i32-height as i32)/2,
   };
   window.set_position(tauri::PhysicalPosition::new(x,y)).map_err(|e|e.to_string())?;
  }
  Ok(())
 }
-
 /// Reveal and position the dock after its webview has initialized.
 #[tauri::command]
 pub fn overlay_ready(app:tauri::AppHandle,window:tauri::WebviewWindow,state:tauri::State<'_,crate::AppState>)->Result<(),String>{
