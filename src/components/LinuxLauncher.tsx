@@ -1,4 +1,5 @@
 import { Grid2X2, Pin, PinOff, Search, X } from "lucide-react";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { useEffect, useState, type CSSProperties } from "react";
 import { errorMessage, ipc } from "../lib/ipc";
 import type { AppHit, DockPosition } from "../types/lucent";
@@ -80,7 +81,7 @@ export function LinuxLauncherButton({ position }: { position: DockPosition }) {
         {!loading&&apps.length===0&&!error&&<div className="px-2 py-4 text-xs opacity-60">No matching applications</div>}
         {apps.map(app=><div key={app.path} className="flex items-center gap-1 rounded-xl px-1 hover:bg-white/10">
           <button type="button" onClick={()=>launch(app)} className="flex min-w-0 flex-1 items-center gap-3 px-1.5 py-2 text-left">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold" style={{background:"rgb(128 128 128 / 0.18)"}}>{app.name.trim().charAt(0).toLocaleUpperCase()}</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg" style={{background:"rgb(128 128 128 / 0.12)"}}>{app.icon ? <img src={convertFileSrc(app.icon)} alt="" className="h-7 w-7 object-contain" draggable={false}/> : <span className="text-sm font-semibold">{app.name.trim().charAt(0).toLocaleUpperCase()}</span>}</span>
             <span className="min-w-0 flex-1 truncate text-sm">{app.name}</span>
           </button>
           <button type="button" aria-label={pinned.includes(app.path)?"Unpin application":"Pin application"} title={pinned.includes(app.path)?"Unpin from dock":"Pin to dock"} onClick={()=>togglePin(app)} className="rounded-lg p-2 opacity-60 hover:bg-white/10 hover:opacity-100">
