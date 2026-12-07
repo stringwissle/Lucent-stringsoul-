@@ -12,7 +12,13 @@ export function LinuxRunningApps(_props: WidgetProps) {
   const refresh = useCallback(async () => {
     try {
       const next = await ipc.linuxListWindows();
-      setWindows(next.filter((item) => item.title.trim().length > 0 && !/^Lucent(?: StringSoul)?$/i.test(item.title)));
+      const visible = next.filter((item) => item.title.trim().length > 0 && !/^Lucent(?: StringSoul)?$/i.test(item.title));
+      setWindows((current) => {
+        if (current.length === visible.length && current.every((item, index) =>
+          item.id === visible[index].id && item.title === visible[index].title &&
+          item.active === visible[index].active && item.processId === visible[index].processId)) return current;
+        return visible;
+      });
       setError(null);
     } catch (reason) {
       setError(errorMessage(reason));
@@ -22,7 +28,9 @@ export function LinuxRunningApps(_props: WidgetProps) {
   useEffect(() => {
     void refresh();
     void ipc.linuxPinnedApps().then(setPinned).catch((reason) => setError(errorMessage(reason)));
-    const timer = window.setInterval(() => void refresh(), 2500);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 4000);
     return () => window.clearInterval(timer);
   }, [refresh]);
 
