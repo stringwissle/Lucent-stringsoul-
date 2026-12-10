@@ -92,6 +92,7 @@ import { DayTimelineWidget, SunWidget } from "./DayWidgets";
 import { MediaFrameWidget } from "./MediaFrameWidget";
 import { UsbEjectWidget } from "./UsbEjectWidget";
 import { DesktopsWidget, ShelfWidget } from "./WorkspaceWidgets";
+import { LinuxMemoryWidget, LinuxTopProcessesWidget } from "./LinuxNativeWidgets";
 
 const S1: Span[] = ["1x1"];
 const S12: Span[] = ["1x1", "2x1"];
