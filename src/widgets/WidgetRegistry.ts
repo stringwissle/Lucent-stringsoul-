@@ -169,6 +169,8 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
 
   { id: "quick-toggles", name: "Quick Toggles", description: "Wi-Fi, Bluetooth, Hotspot and Focus", category: "System", sizes: S23, defaultSize: "2x1", icon: ToggleRight, keywords: ["wifi", "bluetooth", "hotspot", "dnd", "radio"], component: QuickTogglesWidget },
   { id: "cpu", name: "CPU", description: "Processor load sparkline", category: "System", sizes: S123, defaultSize: "1x1", icon: Cpu, keywords: ["processor", "load"], component: CpuWidget },
+  { id: "linux-memory", name: "Memory Usage", description: "Live RAM usage from /proc/meminfo", category: "System", sizes: S12, defaultSize: "2x1", icon: MemoryStick, keywords: ["ram", "memory", "linux", "procfs"], component: LinuxMemoryWidget },
+  { id: "linux-processes", name: "Top Processes", description: "Processes using the most resident memory", category: "System", sizes: S23, defaultSize: "2x1", icon: ListOrdered, keywords: ["processes", "task manager", "memory", "linux", "procfs"], component: LinuxTopProcessesWidget },
   { id: "ram", name: "Memory", description: "RAM in use", category: "System", sizes: S123, defaultSize: "1x1", icon: MemoryStick, keywords: ["ram", "memory"], component: RamWidget },
   { id: "mic", name: "Microphone", description: "Mute switch, live level and which app is listening", category: "System", sizes: S12, defaultSize: "2x1", icon: Mic, keywords: ["microphone", "micro", "mute", "sourdine", "couper", "call", "appel"], component: MicrophoneWidget },
   { id: "top-cpu", name: "Top CPU", description: "The apps using the most processor right now", category: "System", sizes: S23, defaultSize: "2x1", icon: ListOrdered, keywords: ["processes", "processus", "task manager", "gestionnaire"], component: TopCpuWidget },
@@ -197,7 +199,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "shelf", name: "File Shelf", description: "Drop files on it to keep them at hand, copy them out to paste anywhere", category: "Productivity", sizes: S12, defaultSize: "1x1", icon: Inbox, keywords: ["étagère", "drop", "glisser", "files", "fichiers", "yoink", "dropover"], component: ShelfWidget },
 ];
 
-const LINUX_WIDGETS = new Set(["apps","media","volume","clock","pomodoro","stopwatch","notes","todos","world-clocks"]);
+const LINUX_WIDGETS = new Set(["apps","media","volume","clock","pomodoro","stopwatch","notes","todos","world-clocks","linux-memory","linux-processes"]);
 export const WIDGETS: WidgetDefinition[] = BASE_WIDGETS
   .filter((w) => !IS_LINUX || LINUX_WIDGETS.has(w.id))
   .map((w) => ({ ...w, capabilities: CAPABILITIES[w.id] ?? [] }));
