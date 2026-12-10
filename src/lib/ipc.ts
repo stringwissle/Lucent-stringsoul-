@@ -72,7 +72,7 @@ export const ipc = {
   setDockPosition: (position: DockPosition) => invoke<void>("set_dock_position", { position }),
   setTaskbarMode: (mode: TaskbarMode) => invoke<void>("set_taskbar_mode", { mode }),
   restoreTaskbarAndQuit: () => invoke<void>("restore_taskbar_and_quit"),
-  openWindow: (label: "picker" | "settings" | "setup" | "mini-player", tab?: string) => invoke<void>("open_window", { label, tab: tab ?? null }),
+  openWindow: (label: "picker" | "settings" | "setup" | "mini-player" | "launcher", tab?: string) => invoke<void>("open_window", { label, tab: tab ?? null }),
   closeWindow: async (label: "picker" | "settings" | "setup" | "mini-player") => {
     // Closing our own window: play the CSS exit (index.css, data-closing) before it is destroyed.
     const root = document.documentElement;
