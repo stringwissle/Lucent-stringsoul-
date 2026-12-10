@@ -21,13 +21,14 @@ const SettingsModal = lazy(() => import("./components/SettingsModal").then((m) =
 const SetupWizard = lazy(() => import("./components/SetupWizard").then((m) => ({ default: m.SetupWizard })));
 const ToastOverlay = lazy(() => import("./components/ToastOverlay").then((m) => ({ default: m.ToastOverlay })));
 const WidgetPickerModal = lazy(() => import("./components/WidgetPickerModal").then((m) => ({ default: m.WidgetPickerModal })));
+const LinuxLauncherWindow = lazy(() => import("./components/LinuxLauncherWindow").then((m) => ({ default: m.LinuxLauncherWindow })));
 
-export type WindowKind = "dock" | "toast" | "picker" | "settings" | "setup" | "mini-player" | "motion";
+export type WindowKind = "dock" | "toast" | "picker" | "settings" | "setup" | "mini-player" | "launcher" | "motion";
 
 export function currentWindow(): WindowKind {
   const w = new URLSearchParams(window.location.search).get("window");
   if (w?.startsWith("motio")) return "motion";
-  if (w === "toast" || w === "picker" || w === "settings" || w === "setup" || w === "mini-player" || w === "motion") return w;
+  if (w === "toast" || w === "picker" || w === "settings" || w === "setup" || w === "mini-player" || w === "launcher" || w === "motion") return w;
   const isTauri = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
   if (!isTauri && w !== "dock") return "motion";
   return "dock";
@@ -112,6 +113,12 @@ function WindowContent({ kind }: { kind: WindowKind }) {
       return (
         <PlainWindow>
           <SetupWizard />
+        </PlainWindow>
+      );
+    case "launcher":
+      return (
+        <PlainWindow>
+          <LinuxLauncherWindow />
         </PlainWindow>
       );
     case "mini-player":
