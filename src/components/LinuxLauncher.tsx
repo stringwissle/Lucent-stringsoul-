@@ -5,7 +5,7 @@ import { errorMessage, ipc } from "../lib/ipc";
 export function LinuxLauncherButton() {
   const open = () => {
     void ipc.openWindow("launcher").catch((error) => {
-      void ipc.pushToast({ title: "Could not open launcher", subtitle: errorMessage(error) });
+      window.alert(`Could not open launcher: ${errorMessage(error)}`);
     });
   };
   return (
