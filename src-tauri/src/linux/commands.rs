@@ -378,6 +378,7 @@ pub fn open_window(app:tauri::AppHandle,label:String,tab:Option<String>)->Result
   "setup"=>("Lucent Setup",900.0,720.0),
   "mini-player"=>("Lucent Mini Player",360.0,100.0),
   "toast"=>("Lucent Notifications",420.0,220.0),
+  "launcher"=>("Lucent StringSoul — Applications",960.0,700.0),
   _=>return Err(format!("unsupported Lucent window label: {label}")),
  };
  if let Some(existing)=app.get_webview_window(&label){
@@ -407,7 +408,7 @@ pub fn open_window(app:tauri::AppHandle,label:String,tab:Option<String>)->Result
 #[tauri::command]
 pub fn close_window(app:tauri::AppHandle,label:String)->Result<(),String>{
  use tauri::Manager;
- if !matches!(label.as_str(),"picker"|"settings"|"setup"|"mini-player"|"toast"){
+ if !matches!(label.as_str(),"picker"|"settings"|"setup"|"mini-player"|"toast"|"launcher"){
   return Err(format!("refusing to close protected window: {label}"));
  }
  if let Some(window)=app.get_webview_window(&label){
@@ -447,23 +448,36 @@ pub fn restore_taskbar_and_quit(app:tauri::AppHandle){
 }
 
 
-/// Perform an explicit Linux desktop-session action through Cinnamon or systemd-logind.
-/// This never changes screensaver, lock, blanking, or power-policy preferences.
-#[tauri::command]
-pub fn linux_session_action(action: String) -> Result<(), String> {
-    let (program, args): (&str, &[&str]) = match action.as_str() {
-        "logout" => ("cinnamon-session-quit", &["--logout", "--no-prompt"]),
-        "lock" => ("loginctl", &["lock-session"]),
-        "suspend" => ("loginctl", &["suspend"]),
-        "restart" => ("loginctl", &["reboot"]),
-        "shutdown" => ("loginctl", &["poweroff"]),
-        _ => return Err(format!("unsupported Linux session action: {action}")),
-    };
+/// Run one of the session manager's native actions and retain useful diagnostics.
+fn run_session_command(program: &str, args: &[&str]) -> Result<(), String> {
     let output = std::process::Command::new(program).args(args).output()
-        .map_err(|e| format!("start {program}: {e}"))?;
+        .map_err(|error| format!("could not start {program}: {error}"))?;
     if output.status.success() { return Ok(()); }
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    Err(if stderr.is_empty() { format!("{program} exited with {}", output.status) } else { stderr })
+    Err(if stderr.is_empty() {
+        format!("{program} exited with {}", output.status)
+    } else {
+        format!("{program}: {stderr}")
+    })
+}
+
+/// Use Cinnamon's own session manager first for logout/restart/shutdown so desktop-session
+/// inhibitors and the user's session are handled correctly. systemd-logind is the fallback.
+/// Locking delegates to cinnamon-screensaver without changing any screensaver preferences.
+#[tauri::command]
+pub fn linux_session_action(action: String) -> Result<(), String> {
+    let result = match action.as_str() {
+        "logout" => run_session_command("cinnamon-session-quit", &["--logout", "--no-prompt"]),
+        "lock" => run_session_command("cinnamon-screensaver-command", &["--lock"])
+            .or_else(|_| run_session_command("loginctl", &["lock-session"])),
+        "suspend" => run_session_command("loginctl", &["suspend"]),
+        "restart" => run_session_command("cinnamon-session-quit", &["--reboot", "--no-prompt"])
+            .or_else(|_| run_session_command("loginctl", &["reboot"])),
+        "shutdown" => run_session_command("cinnamon-session-quit", &["--power-off", "--no-prompt"])
+            .or_else(|_| run_session_command("loginctl", &["poweroff"])),
+        _ => return Err(format!("unsupported Linux session action: {action}")),
+    };
+    result.map_err(|error| format!("Linux {action} action failed: {error}"))
 }
 
 fn gio_open(target:&str)->Result<(),String>{
