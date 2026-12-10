@@ -49,6 +49,22 @@ export const isExtraDock = new URLSearchParams(window.location.search).has("extr
 
 export type HitRect = [number, number, number, number];
 
+export interface LinuxHostSnapshot {
+  os_name: string;
+  kernel: string;
+  architecture: string;
+  memory_total_kib: number;
+  memory_available_kib: number;
+  memory_used_percent: number;
+}
+
+export interface LinuxProcessInfo {
+  pid: number;
+  name: string;
+  command: string;
+  resident_memory_kib: number;
+}
+
 export interface LinuxWindowInfo {
   id: number;
   title: string;
@@ -98,6 +114,8 @@ export const ipc = {
   /** The Start menu card's rect (CSS px) while open, null once closed: the desktop behind it is captured. */
   setMenuBackdrop: (rect: [number, number, number, number] | null) => invoke<void>("set_menu_backdrop", { rect, cssWidth: window.innerWidth }),
 
+  linuxHostSnapshot: () => invoke<LinuxHostSnapshot>("linux_host_snapshot"),
+  linuxProcessSnapshot: (limit = 5) => invoke<LinuxProcessInfo[]>("linux_process_snapshot", { limit }),
   linuxListWindows: () => invoke<LinuxWindowInfo[]>("linux_list_windows"),
   listApps: () => invoke<AppEntry[]>("list_apps"),
   getAppIcon: (key: string) => invoke<string | null>("get_app_icon", { key }),
