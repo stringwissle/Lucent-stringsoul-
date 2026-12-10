@@ -714,7 +714,7 @@ export function DockContainer() {
           // nothing of ours is drawn and a maximized browser keeps its video controls.
           style={{ [position]: 0, [INNER_SIDE[position]]: -MAG_HEADROOM }}
         />
-        {IS_LINUX ? <LinuxLauncherButton position={position} /> : <WindowsButton />}
+        {IS_LINUX ? <LinuxLauncherButton /> : <WindowsButton />}
         <LiveIsland position={position} />
         <div ref={magLabelRef} className="lb-mag-label" style={position === "bottom" ? { bottom: `calc(100% + ${MAG_HEADROOM}px)` } : { top: `calc(100% + ${MAG_HEADROOM}px)` }} />
         {/* Vertical headroom inside the horizontal scroller so magnified icons are not clipped. */}
